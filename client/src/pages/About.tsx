@@ -1,0 +1,8 @@
+import { Link } from "wouter";
+import { ArrowLeft } from "lucide-react";
+import { useDemo } from "../lib/demoStore";
+
+export default function AboutPage() {
+  const { state } = useDemo();
+  return <main><div className="page-wrap"><div className="page-heading"><div><span className="eyebrow">ABOUT JISUHEIKE</span><h1>关于我们</h1><p>{state.copy.aboutIntro}</p></div><Link href="/" className="button button-ghost"><ArrowLeft size={14} />返回首页</Link></div><article className="about-card"><h2>{state.copy.aboutHeading}</h2>{state.copy.aboutBody.split(/\n\n+/).map((paragraph, index) => <p key={index}>{paragraph}</p>)}</article></div></main>;
+}
