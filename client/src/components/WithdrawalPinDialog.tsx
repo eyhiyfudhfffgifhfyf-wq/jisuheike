@@ -33,7 +33,7 @@ export default function WithdrawalPinDialog({ onClose }: { onClose: () => void }
       if (pinExists) {
         if (!isSixDigitPin(oldPin)) { setNote("Enter the current 6-digit withdrawal PIN."); return; }
         const validOldPin = await verifyWithdrawalPin(oldPin, user);
-        if (!validOldPin) { setNote("Current withdrawal PINincorrect。"); return; }
+        if (!validOldPin) { setNote("Current withdrawal PIN is incorrect."); return; }
       }
 
       const credentials = await createWithdrawalPinCredentials(newPin);
@@ -74,7 +74,7 @@ export default function WithdrawalPinDialog({ onClose }: { onClose: () => void }
       <button className="modal-close" aria-label="Close withdrawal PIN dialog" onClick={onClose}><X size={20} /></button>
       <span className="eyebrow"><KeyRound size={14} />LOCAL WITHDRAWAL PIN</span>
       <h2 id="withdrawal-pin-heading">{pinExists ? "Change withdrawal PIN" : "Set withdrawal PIN"}</h2>
-      {!user ? <p className="form-error">Please sign in to your account first.</p> : <form className="stack-form" onSubmit={savePin}>
+      {!user ? <p className="form-error">Please sign in to your account first.</p> : <form className="stack-form" onSubmit={savePin} noValidate>
         {pinExists && <label>Current withdrawal PIN<input type="password" inputMode="numeric" autoComplete="off" maxLength={6} pattern="[0-9]{6}" required value={oldPin} onChange={(event) => setOldPin(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="6 digits" /></label>}
         <label>New withdrawal PIN<input type="password" inputMode="numeric" autoComplete="new-password" maxLength={6} pattern="[0-9]{6}" required value={newPin} onChange={(event) => setNewPin(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="6 digits" /></label>
         <label>Confirm new withdrawal PIN<input type="password" inputMode="numeric" autoComplete="new-password" maxLength={6} pattern="[0-9]{6}" required value={confirmPin} onChange={(event) => setConfirmPin(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="Enter the 6 digits again" /></label>

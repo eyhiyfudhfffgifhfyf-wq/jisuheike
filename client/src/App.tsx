@@ -113,7 +113,7 @@ function AuthDialog({ mode, onClose, onMode }: { mode: AuthMode; onClose: () => 
       <span className="eyebrow"><span className="online-dot" />LOCAL ACCOUNT / DEMO</span>
       <h2 id="auth-heading">{title}</h2>
       {(mode === "forgot" || mode === "password") && <p className="muted">{mode === "forgot" ? "Enter your registered email to open Telegram support. Complete manual identity verification to recover your account." : "Verify your current password before setting a new login password."}</p>}
-      <form onSubmit={submit} className="stack-form">
+      <form onSubmit={submit} className="stack-form" noValidate>
         {(mode === "login" || mode === "register" || mode === "forgot") && <label>{mode === "forgot" ? "Account (registered email)" : "Email address"}<input type="email" required autoComplete="email" placeholder="name@example.com" value={email} onChange={(event) => setEmail(event.target.value)} /></label>}
         {mode === "password" && <label>Current login password<input type="password" required autoComplete="current-password" placeholder="Enter your current password" value={oldPassword} onChange={(event) => setOldPassword(event.target.value)} /></label>}
         {mode === "password" && <label>New login password<input type="password" required minLength={6} autoComplete="new-password" placeholder="At least 6 characters" value={password} onChange={(event) => setPassword(event.target.value)} /></label>}

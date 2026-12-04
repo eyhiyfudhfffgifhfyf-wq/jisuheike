@@ -326,7 +326,7 @@ export default function AccountPage() {
           <div className="account-info">
             <section className="panel-card">
               <div className="card-title"><h2>My withdrawal address</h2></div>
-              <form className="wallet-form" onSubmit={saveWallet}>
+              <form className="wallet-form" onSubmit={saveWallet} noValidate>
                 <label>USDT TRC-20 Address<input className="field" value={wallet} onChange={(event) => setWallet(event.target.value)} placeholder="Enter an address; do not use a real key" /></label>
                 <button className="button button-primary" type="submit"><Check size={15} />Save address</button>
               </form>
@@ -372,9 +372,9 @@ export default function AccountPage() {
             <p className="muted" style={{ fontSize: 11 }}>Exchange quotes are denominated in USD; the target currency is USDT.</p>
             {note && <p className="form-error" role="status">{note}</p>}
             <button className="button button-primary button-wide" type="button" onClick={confirmExchange}>Confirm exchange<Check size={15} /></button>
-          </div> : confirmedAmount === null ? <form className="stack-form" onSubmit={requestFlow}>
+          </div> : confirmedAmount === null ? <form className="stack-form" onSubmit={requestFlow} noValidate>
             {mode === "deposit" && <label>Deposit currency<select className="field" value={depositCurrency} onChange={(event) => { setDepositCurrency(event.target.value); setConfirmedDepositQuote(null); }}>{state.currencies.map((currency) => <option key={currency.symbol} value={currency.symbol}>{currency.symbol}</option>)}</select></label>}
-            <label>{mode === "deposit" ? `Deposit amount (${depositCurrency})` : "Amount"}（(maximum 1,000,000,000 per request)<input type="number" min="0.00000001" max={MAX_DEMO_AMOUNT} step="any" required value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={mode === "deposit" ? `e.g. 1 ${depositCurrency}` : "e.g. 100.00"} /></label>
+            <label>{mode === "deposit" ? `Deposit amount (${depositCurrency})` : "Amount"} (maximum 1,000,000,000 per request)<input type="number" min="0.00000001" max={MAX_DEMO_AMOUNT} step="any" required value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={mode === "deposit" ? `e.g. 1 ${depositCurrency}` : "e.g. 100.00"} /></label>
             {mode === "deposit" && <div className="exchange-quote"><span>{Number(amount || 0).toLocaleString(undefined, { maximumFractionDigits: 8 })} {depositCurrency}</span><Repeat2 size={16} /><strong>≈ ${liveDepositQuote > 0 ? liveDepositQuote.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0.00"} USD</strong></div>}
             {mode === "deposit" && <div className="rate-row"><span>{depositRate > 0 ? `1 ${depositCurrency} ≈ $${depositRate.toLocaleString(undefined, { maximumFractionDigits: 6 })} USD` : "Market data unavailable for this currency"}</span><button className="tiny-button" type="button" onClick={() => void syncLiveRates()} disabled={syncingRates}><RefreshCw size={13} className={syncingRates ? "animate-spin" : ""} />{syncingRates ? "Syncing" : "Refresh market data"}</button></div>}
             {mode === "withdraw" && <>
