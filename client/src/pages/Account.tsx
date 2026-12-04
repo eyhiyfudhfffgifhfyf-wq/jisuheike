@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link } from "wouter";
-import { ArrowDownToLine, ArrowLeft, ArrowUpFromLine, Check, Copy, ShieldAlert, Wallet } from "lucide-react";
+import { ArrowDownToLine, ArrowLeft, ArrowUpFromLine, Check, Copy, RefreshCw, Repeat2, ShieldAlert, Wallet } from "lucide-react";
 import { DEMO_DEPOSIT_ADDRESS, useDemo, type TransactionRecord } from "../lib/demoStore";
 import { isSixDigitPin, verifyWithdrawalPin } from "../lib/withdrawalPin";
 import { formatNewYorkDateTime } from "../lib/dateTime";
@@ -25,7 +25,10 @@ function transactionStatus(record: TransactionRecord): string {
 export default function AccountPage() {
   const { state, setState, commitNow } = useDemo();
   const user = state.users.find((entry) => entry.email === state.currentEmail);
-  const [mode, setMode] = useState<"deposit" | "withdraw" | null>(null);
+  const [mode, setMode] = useState<"deposit" | "withdraw" | "exchange" | null>(null);
+  const [exchangeFrom, setExchangeFrom] = useState<"BTC" | "ETH" | "SOL" | "USDT">("ETH");
+  const [exchangeAmount, setExchangeAmount] = useState("");
+  const [syncingRates, setSyncingRates] = useState(false);
   const [amount, setAmount] = useState("");
   const [confirmedAmount, setConfirmedAmount] = useState<number | null>(null);
   const [wallet, setWallet] = useState(user?.wallet ?? "");
@@ -41,6 +44,28 @@ export default function AccountPage() {
   const myPendingComments = useMemo(() => user ? state.comments.filter((comment) => comment.email === user.email && !comment.approved && !comment.generated) : [], [state.comments, user]);
   const myTransactions = useMemo(() => user ? state.transactions.filter((record) => record.email === user.email).slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)) : [], [state.transactions, user]);
   const depositAddress = state.depositAddress || DEMO_DEPOSIT_ADDRESS;
+  const exchangeRate = state.exchangeRates[exchangeFrom];
+  const exchangeQuote = Number(exchangeAmount) > 0 ? Number(exchangeAmount) * exchangeRate / state.exchangeRates.USDT : 0;
+
+  const syncLiveRates = async () => {
+    setSyncingRates(true);
+    try {
+      const response = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana,tether&vs_currencies=usd");
+      if (!response.ok) throw new Error("rate request failed");
+      const data = await response.json() as { bitcoin?: { usd?: number }; ethereum?: { usd?: number }; solana?: { usd?: number }; tether?: { usd?: number } };
+      const next = { BTC: data.bitcoin?.usd, ETH: data.ethereum?.usd, SOL: data.solana?.usd, USDT: data.tether?.usd };
+      if (Object.values(next).every((value) => Number.isFinite(value) && Number(value) > 0)) {
+        setState((old) => ({ ...old, exchangeRates: { ...old.exchangeRates, BTC: Number(next.BTC), ETH: Number(next.ETH), SOL: Number(next.SOL), USDT: Number(next.USDT), updatedAt: new Date().toISOString(), source: "live" } }));
+      }
+    } catch { /* keep the last configured rate */ }
+    finally { setSyncingRates(false); }
+  };
+
+  useEffect(() => {
+    void syncLiveRates();
+    const timer = window.setInterval(() => { void syncLiveRates(); }, 300000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const openFlow = (nextMode: "deposit" | "withdraw") => {
     submitLock.current = false;
@@ -54,6 +79,8 @@ export default function AccountPage() {
     setConfirmedAmount(null);
     setNote("");
   };
+
+  const openExchange = () => { setMode("exchange"); setExchangeAmount(""); setNote(""); };
 
   const closeFlow = () => {
     submitLock.current = false;
@@ -110,7 +137,7 @@ export default function AccountPage() {
       const rawValue = Number(amount);
       const value = Math.round(rawValue * 100) / 100;
       if (!Number.isFinite(rawValue) || rawValue <= 0 || rawValue > MAX_DEMO_AMOUNT || !Number.isFinite(value) || value <= 0) { setNote(`请输入大于 0 且不超过 ${MAX_DEMO_AMOUNT.toLocaleString()} 的有效金额。`); return; }
-      if (!mode || !user) return;
+      if (!mode || mode === "exchange" || !user) return;
       if (mode === "withdraw") {
         if (!user.wallet.trim()) { setNote("请先保存个人提取地址。"); return; }
         if (!user.withdrawalPinHash || !user.withdrawalPinSalt) { setNote("尚未设置提款密码。请关闭此窗口，在右上角菜单中打开“提款密码”完成设置。"); return; }
@@ -132,7 +159,7 @@ export default function AccountPage() {
   };
 
   const submitRequest = () => {
-    if (submitLock.current || confirmedAmount === null || !mode || !user) return;
+    if (submitLock.current || confirmedAmount === null || !mode || mode === "exchange" || !user) return;
     submitLock.current = true;
     setSubmitting(true);
     let validationError = "";
@@ -208,12 +235,13 @@ export default function AccountPage() {
           <div className="account-info">
             <section className="balance-card">
               <div className="card-title"><h2>个人账户余额</h2><span>LOCAL DATA</span></div>
-              <div className="balance-value">{availableBalance.toFixed(2)}</div>
+              <div className="balance-value">${availableBalance.toFixed(2)}</div>
               <div className="balance-caption">可用余额</div>
               {pendingWithdrawalTotal > 0 && <p className="muted" style={{ fontSize: 11, margin: "10px 0 0" }}>提款待审核冻结：{pendingWithdrawalTotal.toFixed(2)}</p>}
               <div className="balance-actions">
                 <button className="button button-primary" onClick={() => openFlow("deposit")}><ArrowDownToLine size={15} />充值</button>
                 <button className="button" onClick={() => openFlow("withdraw")}><ArrowUpFromLine size={15} />提款</button>
+                <button className="button" onClick={openExchange}><Repeat2 size={15} />兑换</button>
               </div>
             </section>
           </div>
@@ -254,8 +282,14 @@ export default function AccountPage() {
         <section className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="transaction-heading">
           <button className="modal-close" aria-label="关闭" onClick={closeFlow}>×</button>
           <span className="eyebrow"><Wallet size={14} />ACCOUNT REQUEST</span>
-          <h2 id="transaction-heading">{mode === "deposit" ? "充值" : "提款"}</h2>
-          {confirmedAmount === null ? <form className="stack-form" onSubmit={requestFlow}>
+          <h2 id="transaction-heading">{mode === "deposit" ? "充值" : mode === "withdraw" ? "提款" : "货币兑换"}</h2>
+          {mode === "exchange" ? <div className="stack-form">
+            <label>兑换币种<select className="field" value={exchangeFrom} onChange={(event) => setExchangeFrom(event.target.value as typeof exchangeFrom)}><option value="ETH">ETH</option><option value="SOL">SOL</option><option value="BTC">BTC</option><option value="USDT">USDT</option></select></label>
+            <label>兑换数量<input className="field" type="number" min="0" step="any" value={exchangeAmount} onChange={(event) => setExchangeAmount(event.target.value)} placeholder={`输入 ${exchangeFrom} 数量`} /></label>
+            <div className="exchange-quote"><span>{exchangeAmount || "0"} {exchangeFrom}</span><Repeat2 size={16} /><strong>{exchangeQuote.toFixed(2)} USDT</strong></div>
+            <div className="rate-row"><span>1 {exchangeFrom} ≈ ${exchangeRate.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span><button className="tiny-button" type="button" onClick={() => void syncLiveRates()} disabled={syncingRates}><RefreshCw size={13} className={syncingRates ? "animate-spin" : ""} />{syncingRates ? "同步中" : "刷新汇率"}</button></div>
+            <p className="muted" style={{ fontSize: 11 }}>兑换报价以美元计价，目标币种为 USDT。</p>
+          </div> : confirmedAmount === null ? <form className="stack-form" onSubmit={requestFlow}>
             <label>金额（单笔不超过 1,000,000,000）<input type="number" min="0.01" max={MAX_DEMO_AMOUNT} step="0.01" required value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="例如 10.00" /></label>
             {mode === "withdraw" && <>
               <label>6 位数字提款密码<input type="password" inputMode="numeric" autoComplete="off" maxLength={6} pattern="[0-9]{6}" required value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="输入个人提款密码" /></label>

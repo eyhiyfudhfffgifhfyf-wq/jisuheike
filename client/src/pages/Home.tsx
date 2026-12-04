@@ -66,7 +66,7 @@ export default function Home({ onAuth }: { onAuth: (mode: AuthMode) => void }) {
       <span>{state.telegramText}</span><small>CONTACT / DEMO</small><ExternalLink size={15} />
     </a>
     <div className="announce"><strong>公告 / NOTICE</strong><span>{state.announcement}</span><ChevronDown size={14} /></div>
-    {current && <div className="page-wrap"><section className="account-preview"><div><span className="eyebrow">SIGNED IN / ACCOUNT</span><strong>{current.balance.toFixed(2)}</strong><p>账户余额</p></div><Link href="/account" className="button">打开个人中心 <ArrowRight size={15} /></Link></section></div>}
+    {current && <div className="page-wrap"><section className="account-preview"><div><span className="eyebrow">SIGNED IN / ACCOUNT</span><strong>${current.balance.toFixed(2)}</strong><p>账户余额</p></div><Link href="/account" className="button">打开个人中心 <ArrowRight size={15} /></Link></section></div>}
 
     <div className="page-wrap">
       <section className="section">

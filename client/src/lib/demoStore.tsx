@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 
 export type DemoUser = { id: string; email: string; name: string; balance: number; banned: boolean; password: string; wallet: string; withdrawalPinSalt?: string; withdrawalPinHash?: string };
 export type DemoComment = { id: string; email: string; body: string; image?: string; adminReply?: string; approved: boolean; generated: boolean; pinned?: boolean };
+export type ExchangeRates = { BTC: number; ETH: number; SOL: number; USDT: number; updatedAt: string; source: "manual" | "live" };
 export type TransactionRecord = { id: string; email: string; type: "deposit" | "withdraw"; amount: number; address: string; createdAt: string; status: "submitted" | "pending" | "approved" | "rejected" | "cancelled"; rejectionReason?: string; cancellationReason?: string };
 export type SiteCopy = {
   brandName: string;
@@ -37,6 +38,7 @@ export type DemoState = {
   logoImage: string;
   titleImage: string;
   showOfficialContentButton: boolean;
+  exchangeRates: ExchangeRates;
   copy: SiteCopy;
 };
 
@@ -59,6 +61,7 @@ const initialState: DemoState = {
   logoImage: "",
   titleImage: "",
   showOfficialContentButton: false,
+  exchangeRates: { BTC: 100000, ETH: 3500, SOL: 150, USDT: 1, updatedAt: "", source: "manual" },
   copy: {
     brandName: "极速黑客",
     heroKicker: "CYBER CULTURE / DEMO PORTAL",
@@ -90,6 +93,7 @@ function readState(): DemoState {
     const saved = window.localStorage.getItem(STORAGE_KEY);
     if (!saved) return initialState;
     const parsed = JSON.parse(saved) as Partial<DemoState>;
+    const savedRates = (parsed.exchangeRates ?? {}) as Partial<ExchangeRates>;
     return {
       ...initialState,
       ...parsed,
@@ -109,6 +113,14 @@ function readState(): DemoState {
           cancellationReason: validAmount ? record.cancellationReason : "金额记录异常，已安全取消且不会入账。",
         };
       }) : initialState.transactions,
+      exchangeRates: {
+        ...initialState.exchangeRates,
+        ...savedRates,
+        BTC: Number.isFinite(Number(savedRates.BTC)) && Number(savedRates.BTC) > 0 ? Number(savedRates.BTC) : initialState.exchangeRates.BTC,
+        ETH: Number.isFinite(Number(savedRates.ETH)) && Number(savedRates.ETH) > 0 ? Number(savedRates.ETH) : initialState.exchangeRates.ETH,
+        SOL: Number.isFinite(Number(savedRates.SOL)) && Number(savedRates.SOL) > 0 ? Number(savedRates.SOL) : initialState.exchangeRates.SOL,
+        USDT: Number.isFinite(Number(savedRates.USDT)) && Number(savedRates.USDT) > 0 ? Number(savedRates.USDT) : initialState.exchangeRates.USDT,
+      },
       copy: { ...initialState.copy, ...(parsed.copy ?? {}), features: Array.isArray(parsed.copy?.features) ? parsed.copy.features : initialState.copy.features },
     };
   } catch { return initialState; }
