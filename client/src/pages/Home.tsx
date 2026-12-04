@@ -19,7 +19,7 @@ export default function Home({ onAuth }: { onAuth: (mode: AuthMode) => void }) {
   const chooseImage = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    try { setImage(await readImageDataUrl(file)); submitLock.current = false; setNote("Image compressed and added to this comment."); }
+    try { setImage(await readImageDataUrl(file)); submitLock.current = false; setNote("Image uploaded successfully and added to this comment."); }
     catch (error) { setNote(error instanceof Error ? error.message : "Could not add the image."); }
     event.target.value = "";
   };
@@ -44,7 +44,7 @@ export default function Home({ onAuth }: { onAuth: (mode: AuthMode) => void }) {
       setNote(validationError || "Submission failed: the browser could not save the comment. Check local storage and try again.");
       return;
     }
-    setBody(""); setImage(""); setNote("Submitted successfully! Your comment is now in the pending review list and will be public after approval.");
+    setBody(""); setImage(""); setNote("Comment submitted successfully. It is now pending review and will be public after approval.");
   };
 
   const jumpToComments = () => document.getElementById("community")?.scrollIntoView({ behavior: "smooth" });
@@ -90,13 +90,13 @@ export default function Home({ onAuth }: { onAuth: (mode: AuthMode) => void }) {
         <details className="comments-box" open>
           <summary><strong>Expand / collapse comments <span className="muted">({visibleComments.length}  public comments)</span></strong><span>COLLAPSIBLE <ChevronDown size={14} /></span></summary>
           <div className="comments-inner">
-            <form className="comment-compose" onSubmit={submitComment}>
+            <form className="comment-compose" onSubmit={submitComment} noValidate>
               <span className="eyebrow">Share your thoughts</span>
               {!current && <p className="muted" style={{ fontSize: 11 }}>Sign in to submit a comment; new comments require admin approval.</p>}
               <textarea value={body} onChange={(event) => { submitLock.current = false; setBody(event.target.value); }} placeholder={current ? "Write a comment…" : "Please sign in first"} aria-label="Comment content" />
               {image && <div className="comment-image-preview"><img src={image} alt="Pending comment image preview" /><button type="button" className="tiny-button danger" onClick={() => setImage("")}>Remove image</button></div>}
               <div className="form-row"><label className="button button-ghost file-pick"><ImagePlus size={15} />Add image<input type="file" accept="image/*" onChange={chooseImage} /></label><button className="button button-primary" type="submit" disabled={submitLock.current || (!body.trim() && !image)}>{current ? "Submit for review" : "Sign in to comment"}<ArrowRight size={14} /></button></div>
-              {note && <p className={note.startsWith("Submission successful") ? "success-note" : "form-error"} role="status">{note}</p>}
+              {note && <p className={note.startsWith("Comment submitted successfully") || note.startsWith("Image uploaded successfully") ? "success-note" : "form-error"} role="status">{note}</p>}
             </form>
             <div className="comment-list">
               {visibleComments.length === 0 ? <div className="empty-note">No approved comments yet. Be the first to comment.</div> : visibleComments.map((comment) => <article className="comment" key={comment.id}>

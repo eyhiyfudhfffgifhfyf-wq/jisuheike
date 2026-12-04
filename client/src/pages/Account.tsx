@@ -289,7 +289,7 @@ export default function AccountPage() {
       setNote(validationError || "Submission failed: the browser could not save the request. Check local storage and try again.");
       return;
     }
-    setNote(requestMode === "withdraw" ? "Submitted successfully. Please wait and do not submit again. Thank you." : "");
+    setNote(requestMode === "withdraw" ? "Withdrawal submitted successfully. Please wait and do not submit again." : "Deposit submitted successfully. Your receipt image and request are now pending review.");
     setMode(null);
     setAmount("");
     setPin("");
