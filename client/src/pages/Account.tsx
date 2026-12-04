@@ -48,7 +48,6 @@ export default function AccountPage() {
   const exchangeQuote = Number(exchangeAmount) > 0 ? Number(exchangeAmount) * exchangeRate / state.exchangeRates.USDT : 0;
 
   const syncLiveRates = async () => {
-    if (state.exchangeRates.manual) return;
     setSyncingRates(true);
     try {
       const response = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana,tether&vs_currencies=usd");
@@ -56,7 +55,7 @@ export default function AccountPage() {
       const data = await response.json() as { bitcoin?: { usd?: number }; ethereum?: { usd?: number }; solana?: { usd?: number }; tether?: { usd?: number } };
       const next = { BTC: data.bitcoin?.usd, ETH: data.ethereum?.usd, SOL: data.solana?.usd, USDT: data.tether?.usd };
       if (Object.values(next).every((value) => Number.isFinite(value) && Number(value) > 0)) {
-        setState((old) => ({ ...old, exchangeRates: { ...old.exchangeRates, BTC: Number(next.BTC), ETH: Number(next.ETH), SOL: Number(next.SOL), USDT: Number(next.USDT), updatedAt: new Date().toISOString(), source: "live" } }));
+        setState((old) => ({ ...old, exchangeRates: { ...old.exchangeRates, BTC: Number(next.BTC) + old.exchangeRates.offsets.BTC, ETH: Number(next.ETH) + old.exchangeRates.offsets.ETH, SOL: Number(next.SOL) + old.exchangeRates.offsets.SOL, USDT: Number(next.USDT) + old.exchangeRates.offsets.USDT, updatedAt: new Date().toISOString(), source: "live" } }));
       }
     } catch { /* keep the last configured rate */ }
     finally { setSyncingRates(false); }
@@ -64,9 +63,7 @@ export default function AccountPage() {
 
   useEffect(() => {
     void syncLiveRates();
-    const timer = window.setInterval(() => { void syncLiveRates(); }, 300000);
-    return () => window.clearInterval(timer);
-  }, [state.exchangeRates.manual]);
+  }, []);
 
   const openFlow = (nextMode: "deposit" | "withdraw") => {
     submitLock.current = false;
@@ -288,7 +285,7 @@ export default function AccountPage() {
             <label>兑换币种<select className="field" value={exchangeFrom} onChange={(event) => setExchangeFrom(event.target.value as typeof exchangeFrom)}><option value="ETH">ETH</option><option value="SOL">SOL</option><option value="BTC">BTC</option><option value="USDT">USDT</option></select></label>
             <label>兑换数量<input className="field" type="number" min="0" step="any" value={exchangeAmount} onChange={(event) => setExchangeAmount(event.target.value)} placeholder={`输入 ${exchangeFrom} 数量`} /></label>
             <div className="exchange-quote"><span>{exchangeAmount || "0"} {exchangeFrom}</span><Repeat2 size={16} /><strong>{exchangeQuote.toFixed(2)} USDT</strong></div>
-            <div className="rate-row"><span>1 {exchangeFrom} ≈ ${exchangeRate.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span><button className="tiny-button" type="button" onClick={() => void syncLiveRates()} disabled={syncingRates || state.exchangeRates.manual}><RefreshCw size={13} className={syncingRates ? "animate-spin" : ""} />{state.exchangeRates.manual ? "后台固定" : syncingRates ? "同步中" : "刷新汇率"}</button></div>
+            <div className="rate-row"><span>1 {exchangeFrom} ≈ ${exchangeRate.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span><button className="tiny-button" type="button" onClick={() => void syncLiveRates()} disabled={syncingRates}><RefreshCw size={13} className={syncingRates ? "animate-spin" : ""} />{syncingRates ? "同步中" : "刷新汇率"}</button></div>
             <p className="muted" style={{ fontSize: 11 }}>兑换报价以美元计价，目标币种为 USDT。</p>
           </div> : confirmedAmount === null ? <form className="stack-form" onSubmit={requestFlow}>
             <label>金额（单笔不超过 1,000,000,000）<input type="number" min="0.01" max={MAX_DEMO_AMOUNT} step="0.01" required value={amount} onChange={(event) => setAmount(event.target.value)} placeholder="例如 10.00" /></label>
