@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 
 export type DemoUser = { id: string; email: string; name: string; balance: number; banned: boolean; password: string; wallet: string; withdrawalPinSalt?: string; withdrawalPinHash?: string };
 export type DemoComment = { id: string; email: string; body: string; image?: string; adminReply?: string; approved: boolean; generated: boolean; pinned?: boolean };
-export type ExchangeRates = { BTC: number; ETH: number; SOL: number; USDT: number; updatedAt: string; source: "manual" | "live" };
+export type ExchangeRates = { BTC: number; ETH: number; SOL: number; USDT: number; updatedAt: string; source: "manual" | "live"; manual: boolean };
 export type TransactionRecord = { id: string; email: string; type: "deposit" | "withdraw"; amount: number; address: string; createdAt: string; status: "submitted" | "pending" | "approved" | "rejected" | "cancelled"; rejectionReason?: string; cancellationReason?: string };
 export type SiteCopy = {
   brandName: string;
@@ -61,7 +61,7 @@ const initialState: DemoState = {
   logoImage: "",
   titleImage: "",
   showOfficialContentButton: false,
-  exchangeRates: { BTC: 100000, ETH: 3500, SOL: 150, USDT: 1, updatedAt: "", source: "manual" },
+  exchangeRates: { BTC: 100000, ETH: 3500, SOL: 150, USDT: 1, updatedAt: "", source: "manual", manual: false },
   copy: {
     brandName: "极速黑客",
     heroKicker: "CYBER CULTURE / DEMO PORTAL",
@@ -116,6 +116,7 @@ function readState(): DemoState {
       exchangeRates: {
         ...initialState.exchangeRates,
         ...savedRates,
+        manual: savedRates.manual === true,
         BTC: Number.isFinite(Number(savedRates.BTC)) && Number(savedRates.BTC) > 0 ? Number(savedRates.BTC) : initialState.exchangeRates.BTC,
         ETH: Number.isFinite(Number(savedRates.ETH)) && Number(savedRates.ETH) > 0 ? Number(savedRates.ETH) : initialState.exchangeRates.ETH,
         SOL: Number.isFinite(Number(savedRates.SOL)) && Number(savedRates.SOL) > 0 ? Number(savedRates.SOL) : initialState.exchangeRates.SOL,
