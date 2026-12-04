@@ -28,7 +28,7 @@ async function derivePinHash(pin: string, saltHex: string): Promise<string> {
 }
 
 export async function createWithdrawalPinCredentials(pin: string): Promise<WithdrawalPinCredentials> {
-  if (!isSixDigitPin(pin)) throw new Error("提款密码必须是 6 位数字。");
+  if (!isSixDigitPin(pin)) throw new Error("Withdrawal PIN must be 6 digits.");
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const withdrawalPinSalt = toHex(salt);
   return { withdrawalPinSalt, withdrawalPinHash: await derivePinHash(pin, withdrawalPinSalt) };

@@ -16,8 +16,8 @@ const newYorkZoneFormatter = new Intl.DateTimeFormat("en-US", {
 
 export function formatNewYorkDateTime(value: string): string {
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "时间无效";
+  if (Number.isNaN(date.getTime())) return "Invalid time";
 
   const zone = newYorkZoneFormatter.formatToParts(date).find((part) => part.type === "timeZoneName")?.value;
-  return `${newYorkDateFormatter.format(date)} ${zone ?? "ET"}（纽约时间）`;
+  return `${newYorkDateFormatter.format(date)} ${zone ?? "ET"}(New York time)`;
 }

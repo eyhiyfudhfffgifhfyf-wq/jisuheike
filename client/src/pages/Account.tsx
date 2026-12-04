@@ -20,11 +20,11 @@ function tokenAmount(user: DemoUser | undefined, symbol: string): number {
 }
 
 function transactionStatus(record: TransactionRecord): string {
-  if (record.status === "approved") return "已通过";
-  if (record.status === "rejected") return "已驳回";
-  if (record.status === "cancelled") return "已取消";
-  if (record.type === "deposit") return "待处理";
-  return "已提交";
+  if (record.status === "approved") return "Approved";
+  if (record.status === "rejected") return "Rejected";
+  if (record.status === "cancelled") return "Cancelled";
+  if (record.type === "deposit") return "Pending";
+  return "Submitted";
 }
 
 export default function AccountPage() {
@@ -118,11 +118,11 @@ export default function AccountPage() {
     if (!user) return;
     const amountValue = Number(exchangeAmount);
     const availableToken = tokenAmount(user, exchangeFrom);
-    if (!Number.isFinite(amountValue) || amountValue <= 0) { setNote("请输入有效的兑换数量。"); return; }
-    if (amountValue > availableToken + 1e-9) { setNote(`${exchangeFrom} 余额不足。当前可用：${availableToken.toFixed(8)} ${exchangeFrom}。`); return; }
+    if (!Number.isFinite(amountValue) || amountValue <= 0) { setNote("Enter a valid exchange amount."); return; }
+    if (amountValue > availableToken + 1e-9) { setNote(`${exchangeFrom} Insufficient balance. Available: ${availableToken.toFixed(8)} ${exchangeFrom}.`); return; }
     const quote = amountValue * exchangeRate / usdtRate;
-    if (!Number.isFinite(quote) || quote <= 0) { setNote("当前汇率暂不可用，请刷新行情后再试。"); return; }
-    if (!window.confirm(`确认兑换 ${amountValue.toLocaleString(undefined, { maximumFractionDigits: 8 })} ${exchangeFrom} 为约 ${quote.toLocaleString(undefined, { maximumFractionDigits: 8 })} USDT？`)) return;
+    if (!Number.isFinite(quote) || quote <= 0) { setNote("The current exchange rate is unavailable. Refresh market data and try again."); return; }
+    if (!window.confirm(`Confirm exchanging ${amountValue.toLocaleString(undefined, { maximumFractionDigits: 8 })} ${exchangeFrom} for approximately ${quote.toLocaleString(undefined, { maximumFractionDigits: 8 })} USDT?`)) return;
     const saved = commitNow((old) => {
       const latestUser = old.users.find((entry) => entry.email === user.email);
       if (!latestUser || old.currentEmail !== user.email || latestUser.banned) return null;
@@ -135,8 +135,8 @@ export default function AccountPage() {
       const nextBalance = old.currencies.reduce((sum, currency) => sum + tokenAmount({ ...latestUser, balances }, currency.symbol) * getEffectiveRate(old.exchangeRates.marketRates, old.exchangeRates.adjustments, currency.symbol), 0);
       return { ...old, users: old.users.map((entry) => entry.email === user.email ? { ...entry, balances, balance: Math.round(nextBalance * 100) / 100 } : entry) };
     });
-    if (!saved) { setNote("兑换失败，请刷新后重试。"); return; }
-    toast.success(`兑换成功：${quote.toFixed(8)} USDT`);
+    if (!saved) { setNote("Exchange failed. Refresh and try again."); return; }
+    toast.success(`Exchange successful: ${quote.toFixed(8)} USDT`);
     closeFlow();
   };
 
@@ -147,13 +147,13 @@ export default function AccountPage() {
     const saved = commitNow((old) => {
       const latestUser = old.users.find((entry) => entry.email === user.email);
       if (old.currentEmail !== user.email || !latestUser || latestUser.banned) {
-        failure = "账户状态已变化，请重新登录后再保存提取地址。";
+        failure = "Your account state changed. Sign in again before saving the withdrawal address.";
         return null;
       }
       return { ...old, users: old.users.map((entry) => entry.email === user.email ? { ...entry, wallet: wallet.trim() } : entry) };
     });
-    if (saved) { setWallet(wallet.trim()); setNote(""); toast.success("地址保存成功"); }
-    else setNote(failure || "保存失败：浏览器未能保存提取地址，请检查本地存储空间后重试。");
+    if (saved) { setWallet(wallet.trim()); setNote(""); toast.success("Address saved successfully"); }
+    else setNote(failure || "Save failed: the browser could not save the withdrawal address. Check local storage and try again.");
   };
 
   const copyDepositAddress = async () => {
@@ -161,7 +161,7 @@ export default function AccountPage() {
       await navigator.clipboard.writeText(depositAddress);
       setNote("");
       setReceiptUploadOpen(true);
-      toast.success("已复制");
+      toast.success("Copied");
     } catch {
       const field = document.createElement("textarea");
       field.value = depositAddress;
@@ -172,8 +172,8 @@ export default function AccountPage() {
       let copied = false;
       try { copied = document.execCommand("copy"); } catch { copied = false; }
       field.remove();
-      if (copied) { setNote(""); setReceiptUploadOpen(true); toast.success("已复制"); }
-      else setNote("无法访问剪贴板，请手动选择并复制地址。");
+      if (copied) { setNote(""); setReceiptUploadOpen(true); toast.success("Copied"); }
+      else setNote("Clipboard access failed. Select and copy the address manually.");
     }
   };
 
@@ -181,7 +181,7 @@ export default function AccountPage() {
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = "";
     if (!file) return;
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) { setNote("请选择 JPG、PNG 或 WebP 图片。"); return; }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) { setNote("Choose a JPG, PNG, or WebP image."); return; }
     setProofProcessing(true);
     setNote("");
     try {
@@ -189,7 +189,7 @@ export default function AccountPage() {
       setReceiptImage(dataUrl);
     } catch (error) {
       setReceiptImage("");
-      setNote(error instanceof Error ? error.message : "无法处理这张图片，请换一张图片重试。");
+      setNote(error instanceof Error ? error.message : "Could not process this image. Choose another image and try again.");
     } finally {
       setProofProcessing(false);
     }
@@ -204,18 +204,18 @@ export default function AccountPage() {
     try {
       const rawValue = Number(amount);
       const value = Math.round(rawValue * 100) / 100;
-      if (!Number.isFinite(rawValue) || rawValue <= 0 || rawValue > MAX_DEMO_AMOUNT || !Number.isFinite(value) || value <= 0) { setNote(`请输入大于 0 且不超过 ${MAX_DEMO_AMOUNT.toLocaleString()} 的有效金额。`); return; }
+      if (!Number.isFinite(rawValue) || rawValue <= 0 || rawValue > MAX_DEMO_AMOUNT || !Number.isFinite(value) || value <= 0) { setNote(`Enter a valid amount greater than 0 and no more than ${MAX_DEMO_AMOUNT.toLocaleString()}.`); return; }
       if (!mode || mode === "exchange" || !user) return;
       if (mode === "deposit") {
-        if (depositRate <= 0) { setNote("当前币种汇率暂不可用，请刷新行情后再试。"); return; }
+        if (depositRate <= 0) { setNote("The current currency rate is unavailable. Refresh market data and try again."); return; }
         setConfirmedDepositQuote({ currency: depositCurrency, currencyAmount: value, usdPerCoin: depositRate });
       }
       if (mode === "withdraw") {
-        if (!user.wallet.trim()) { setNote("请先保存个人提取地址。"); return; }
-        if (!user.withdrawalPinHash || !user.withdrawalPinSalt) { setNote("尚未设置提款密码。请关闭此窗口，在右上角菜单中打开“提款密码”完成设置。"); return; }
-        if (!isSixDigitPin(pin)) { setNote("请输入 6 位数字提款密码。"); return; }
-        if (!await verifyWithdrawalPin(pin, user)) { setPin(""); setNote("提款密码不正确，请重试。"); return; }
-        if (value > availableBalance) { setNote(`可用余额不足。当前可用余额：${availableBalance.toFixed(2)}；待审核冻结金额：${pendingWithdrawalTotal.toFixed(2)}。`); return; }
+        if (!user.wallet.trim()) { setNote("Save your personal withdrawal address first."); return; }
+        if (!user.withdrawalPinHash || !user.withdrawalPinSalt) { setNote("No withdrawal PIN is set. Close this dialog and open “Withdrawal PIN” from the top-right menu to set one."); return; }
+        if (!isSixDigitPin(pin)) { setNote("Enter your 6-digit withdrawal PIN."); return; }
+        if (!await verifyWithdrawalPin(pin, user)) { setPin(""); setNote("Incorrect withdrawal PIN. Please try again."); return; }
+        if (value > availableBalance) { setNote(`Insufficient available balance. Available: ${availableBalance.toFixed(2)}; pending frozen amount: ${pendingWithdrawalTotal.toFixed(2)}.`); return; }
         setVerifiedPin({ hash: user.withdrawalPinHash, salt: user.withdrawalPinSalt });
         setPin("");
       } else {
@@ -223,7 +223,7 @@ export default function AccountPage() {
       }
       setConfirmedAmount(value);
     } catch {
-      setNote("当前浏览器无法校验提款密码，请使用支持 Web Crypto 的安全上下文打开预览。");
+      setNote("This browser cannot verify the withdrawal PIN. Open the preview in a secure context with Web Crypto support.");
     } finally {
       flowLock.current = false;
       setValidating(false);
@@ -232,7 +232,7 @@ export default function AccountPage() {
 
   const submitRequest = () => {
     if (submitLock.current || confirmedAmount === null || !mode || mode === "exchange" || !user) return;
-    if (mode === "deposit" && (!depositAddress || !confirmedDepositQuote || !receiptUploadOpen || !receiptImage || proofProcessing)) { setNote("请先选择已配置的币种地址、复制地址并提交充值凭证图片。"); return; }
+    if (mode === "deposit" && (!depositAddress || !confirmedDepositQuote || !receiptUploadOpen || !receiptImage || proofProcessing)) { setNote("Choose a configured currency address, copy it, and upload a deposit receipt image first."); return; }
     submitLock.current = true;
     setSubmitting(true);
     let validationError = "";
@@ -240,28 +240,28 @@ export default function AccountPage() {
     const saved = commitNow((old) => {
       const latestUser = old.users.find((entry) => entry.email === user.email);
       if (old.currentEmail !== user.email || !latestUser || latestUser.banned) {
-        validationError = "账户状态已变化，请重新登录后再提交。";
+        validationError = "Your account state changed. Sign in again before submitting.";
         return null;
       }
       if (requestMode === "withdraw") {
         if (!latestUser.wallet.trim()) {
-          validationError = "请先保存个人提取地址。";
+          validationError = "Save your personal withdrawal address first.";
           return null;
         }
         if (!verifiedPin || latestUser.withdrawalPinHash !== verifiedPin.hash || latestUser.withdrawalPinSalt !== verifiedPin.salt) {
-          validationError = "提款密码已变化或验证失效，请重新输入提款密码。";
+          validationError = "The withdrawal PIN changed or verification expired. Enter the PIN again.";
           return null;
         }
         const frozen = old.transactions
           .filter((record) => record.email === latestUser.email && record.type === "withdraw" && record.status === "pending")
           .reduce((sum, record) => sum + record.amount, 0);
         if (!Number.isFinite(latestUser.balance) || !Number.isFinite(frozen) || frozen < 0) {
-          validationError = "账户余额或冻结金额异常，提款申请未提交。";
+          validationError = "The account balance or frozen amount is invalid. The withdrawal request was not submitted.";
           return null;
         }
         const latestAvailable = Math.max(0, latestUser.balance - frozen);
         if (confirmedAmount > latestAvailable) {
-          validationError = `可用余额已变化，提款提交失败。当前可用余额：${latestAvailable.toFixed(2)}；待审核冻结金额：${frozen.toFixed(2)}。`;
+          validationError = `Available balance changed, so the withdrawal failed. Available: ${latestAvailable.toFixed(2)}; pending frozen amount: ${frozen.toFixed(2)}.`;
           return null;
         }
       }
@@ -286,10 +286,10 @@ export default function AccountPage() {
       setConfirmedAmount(null);
       setPin("");
       setVerifiedPin(null);
-      setNote(validationError || "提交失败：浏览器未能保存申请，请检查本地存储空间后重试。");
+      setNote(validationError || "Submission failed: the browser could not save the request. Check local storage and try again.");
       return;
     }
-    setNote(requestMode === "withdraw" ? "已提交成功，请耐心等待，请勿重复提交。谢谢" : "");
+    setNote(requestMode === "withdraw" ? "Submitted successfully. Please wait and do not submit again. Thank you." : "");
     setMode(null);
     setAmount("");
     setPin("");
@@ -298,107 +298,107 @@ export default function AccountPage() {
     setSubmitting(false);
   };
 
-  const noteIsError = note.includes("失败") || note.includes("不足") || note.includes("不正确") || note.includes("异常") || note.includes("变化") || note.startsWith("请") || note.startsWith("尚未") || note.startsWith("无法") || note.startsWith("当前浏览器");
+  const noteIsError = note.includes("Failed") || note.includes("failed") || note.includes("insufficient") || note.includes("incorrect") || note.includes("invalid") || note.includes("changed") || note.startsWith("Please") || note.startsWith("Not yet") || note.startsWith("Unable") || note.startsWith("This browser");
 
   return <main>
     <div className="page-wrap">
       <div className="page-heading account-page-heading">
-        <div><span className="eyebrow">USER CENTER / 01</span><h1>个人中心</h1></div>
-        <Link className="button button-ghost" href="/"><ArrowLeft size={14} />返回首页</Link>
+        <div><span className="eyebrow">USER CENTER / 01</span><h1>Account Center</h1></div>
+        <Link className="button button-ghost" href="/"><ArrowLeft size={14} />Return home</Link>
       </div>
-      {!user ? <section className="panel-card" style={{ marginBottom: 50 }}><div className="card-title"><h2>尚未登录</h2><span>LOCAL ONLY</span></div><p className="muted" style={{ fontSize: 12 }}>请先通过顶部菜单登录或注册，然后查看个人中心。</p><Link href="/" className="button button-primary">返回首页登录</Link></section> : user.banned ? <section className="panel-card" style={{ marginBottom: 50 }}><div className="demo-warning"><ShieldAlert size={18} />该账户已被管理员设置为禁止登录状态。</div></section> : <>
+      {!user ? <section className="panel-card" style={{ marginBottom: 50 }}><div className="card-title"><h2>Not signed in</h2><span>LOCAL ONLY</span></div><p className="muted" style={{ fontSize: 12 }}>Sign in or register from the top menu before viewing your account center.</p><Link href="/" className="button button-primary">Return home to sign in</Link></section> : user.banned ? <section className="panel-card" style={{ marginBottom: 50 }}><div className="demo-warning"><ShieldAlert size={18} />This account has been blocked from signing in by the administrator.</div></section> : <>
         <div className="account-layout">
           <div className="account-info">
             <section className="balance-card">
-              <div className="card-title"><h2>个人账户余额</h2></div>
+              <div className="card-title"><h2>Personal account balance</h2></div>
               <div className="balance-value">${availableBalance.toFixed(2)}</div>
-              <div className="balance-caption">可用余额</div>
+              <div className="balance-caption">Available balance</div>
               {balanceItems.length > 0 && <div className="token-balances">{balanceItems.map((item) => <div className="token-balance-row" key={item.symbol}><span className="token-icon">{TOKEN_LOGOS[item.symbol] ? <img className="token-logo" src={TOKEN_LOGOS[item.symbol]} alt={`${item.symbol} logo`} /> : TOKEN_ICONS[item.symbol] ?? item.symbol.slice(0, 1)}</span><span className="token-balance-main"><strong>{item.symbol}</strong><span>{item.amount.toLocaleString(undefined, { maximumFractionDigits: 8 })} {item.symbol}</span></span><span className="token-balance-price">${item.rate.toLocaleString(undefined, { maximumFractionDigits: 6 })}<small>≈ ${item.usdValue.toLocaleString(undefined, { maximumFractionDigits: 2 })}</small></span></div>)}</div>}
-              {pendingWithdrawalTotal > 0 && <p className="muted" style={{ fontSize: 11, margin: "10px 0 0" }}>提款待审核冻结：{pendingWithdrawalTotal.toFixed(2)}</p>}
+              {pendingWithdrawalTotal > 0 && <p className="muted" style={{ fontSize: 11, margin: "10px 0 0" }}>Withdrawal pending review (frozen): {pendingWithdrawalTotal.toFixed(2)}</p>}
               <div className="balance-actions">
-                <button className="button button-primary" onClick={() => openFlow("deposit")}><ArrowDownToLine size={15} />充值</button>
-                <button className="button" onClick={() => openFlow("withdraw")}><ArrowUpFromLine size={15} />提款</button>
-                <button className="button" onClick={openExchange}><Repeat2 size={15} />兑换</button>
+                <button className="button button-primary" onClick={() => openFlow("deposit")}><ArrowDownToLine size={15} />Deposit</button>
+                <button className="button" onClick={() => openFlow("withdraw")}><ArrowUpFromLine size={15} />Withdraw</button>
+                <button className="button" onClick={openExchange}><Repeat2 size={15} />Exchange</button>
               </div>
             </section>
           </div>
 
           <div className="account-info">
             <section className="panel-card">
-              <div className="card-title"><h2>我的提取地址</h2></div>
+              <div className="card-title"><h2>My withdrawal address</h2></div>
               <form className="wallet-form" onSubmit={saveWallet}>
-                <label>USDT TRC-20 地址<input className="field" value={wallet} onChange={(event) => setWallet(event.target.value)} placeholder="输入地址，不要使用真实密钥" /></label>
-                <button className="button button-primary" type="submit"><Check size={15} />保存地址</button>
+                <label>USDT TRC-20 Address<input className="field" value={wallet} onChange={(event) => setWallet(event.target.value)} placeholder="Enter an address; do not use a real key" /></label>
+                <button className="button button-primary" type="submit"><Check size={15} />Save address</button>
               </form>
             </section>
             <section className="panel-card">
-              <div className="card-title"><h2>账户信息</h2></div>
-              <div className="info-row"><span>邮箱</span><span>{user.email}</span></div>
-              <div className="info-row"><span>账户状态</span><span>{user.banned ? "已禁止登录" : "正常"}</span></div>
-              <div className="info-row"><span>提款密码</span><span>{user.withdrawalPinHash && user.withdrawalPinSalt ? "已设置" : "未设置"}</span></div>
-              <div className="info-row"><span>存储方式</span><span>当前浏览器 localStorage</span></div>
-              <div className="info-row"><span>跨设备同步</span><span>不支持</span></div>
+              <div className="card-title"><h2>Account information</h2></div>
+              <div className="info-row"><span>Email</span><span>{user.email}</span></div>
+              <div className="info-row"><span>Account status</span><span>{user.banned ? "Blocked" : "Active"}</span></div>
+              <div className="info-row"><span>Withdrawal PIN</span><span>{user.withdrawalPinHash && user.withdrawalPinSalt ? "Set" : "Not set"}</span></div>
+              <div className="info-row"><span>Storage</span><span>This browser localStorage</span></div>
+              <div className="info-row"><span>Cross-device sync</span><span>Not supported</span></div>
             </section>
           </div>
         </div>
 
         <section className="section" style={{ paddingTop: 15 }}>
-          <div className="section-head"><div><span className="eyebrow">MY TRANSACTIONS</span><h2>我的充值 / 提款记录</h2></div></div>
-          {myTransactions.length === 0 ? <div className="empty-note">还没有充值或提款申请。</div> : <div className="comment-list">{myTransactions.map((record) => <article className="comment-review" key={record.id}>
-            <div className="comment-top"><span className="comment-name">{record.type === "deposit" ? `充值${record.currency ? ` · ${record.currency}` : ""}` : "提款"} · ${record.amount.toFixed(2)} USD</span><span className={record.type === "withdraw" && (record.status === "rejected" || record.status === "cancelled") ? "demo-tag" : "status-tag"}>{transactionStatus(record)}</span></div>
+          <div className="section-head"><div><span className="eyebrow">MY TRANSACTIONS</span><h2>My deposit / withdrawal history</h2></div></div>
+          {myTransactions.length === 0 ? <div className="empty-note">No deposit or withdrawal requests yet.</div> : <div className="comment-list">{myTransactions.map((record) => <article className="comment-review" key={record.id}>
+            <div className="comment-top"><span className="comment-name">{record.type === "deposit" ? `Deposit${record.currency ? ` · ${record.currency}` : ""}` : "Withdraw"} · ${record.amount.toFixed(2)} USD</span><span className={record.type === "withdraw" && (record.status === "rejected" || record.status === "cancelled") ? "demo-tag" : "status-tag"}>{transactionStatus(record)}</span></div>
             <div className="account-meta">{formatNewYorkDateTime(record.createdAt)}</div>
-            {record.status === "rejected" && record.rejectionReason && <p className="form-error">驳回理由：{record.rejectionReason}</p>}
-            {record.type === "withdraw" && record.status === "cancelled" && record.cancellationReason && <p className="muted">后台取消说明：{record.cancellationReason}</p>}
+            {record.status === "rejected" && record.rejectionReason && <p className="form-error">Rejection reason: {record.rejectionReason}</p>}
+            {record.type === "withdraw" && record.status === "cancelled" && record.cancellationReason && <p className="muted">Admin cancellation note: {record.cancellationReason}</p>}
           </article>)}</div>}
         </section>
 
-        {myPendingComments.length > 0 && <section className="section" style={{ paddingTop: 20 }}><div className="section-head"><div><span className="eyebrow">MY SUBMISSIONS</span><h2>我的待审核评论</h2></div><p>审核通过后才会显示在公开评论区。</p></div><div className="comment-list">{myPendingComments.map((comment) => <article className="comment" key={comment.id}><div className="comment-top"><span className="comment-name">我的评论</span><span className="status-tag">等待审核</span></div>{comment.body && <div className="comment-body">{comment.body}</div>}{comment.image && <img className="comment-image" src={comment.image} alt="我提交的评论图片" />}</article>)}</div></section>}
+        {myPendingComments.length > 0 && <section className="section" style={{ paddingTop: 20 }}><div className="section-head"><div><span className="eyebrow">MY SUBMISSIONS</span><h2>My pending comments</h2></div><p>It will appear in the public comments after approval.</p></div><div className="comment-list">{myPendingComments.map((comment) => <article className="comment" key={comment.id}><div className="comment-top"><span className="comment-name">My comment</span><span className="status-tag">Pending review</span></div>{comment.body && <div className="comment-body">{comment.body}</div>}{comment.image && <img className="comment-image" src={comment.image} alt="Image attached to my comment" />}</article>)}</div></section>}
       </>}
 
         {mode && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeFlow(); }}>
         <section className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="transaction-heading">
-          <button className="modal-close" aria-label="关闭" onClick={closeFlow}>×</button>
+          <button className="modal-close" aria-label="Close" onClick={closeFlow}>×</button>
           <span className="eyebrow"><Wallet size={14} />ACCOUNT REQUEST</span>
-          <h2 id="transaction-heading">{mode === "deposit" ? "充值" : mode === "withdraw" ? "提款" : "货币兑换"}</h2>
+          <h2 id="transaction-heading">{mode === "deposit" ? "Deposit" : mode === "withdraw" ? "Withdraw" : "Currency exchange"}</h2>
           {mode === "exchange" ? <div className="stack-form">
-            <label>兑换币种<select className="field" value={exchangeFrom} onChange={(event) => setExchangeFrom(event.target.value)}>{state.currencies.filter((currency) => currency.symbol !== "USDT").map((currency) => <option key={currency.symbol} value={currency.symbol}>{currency.symbol}</option>)}</select></label>
-            <label>兑换数量<input className="field" type="number" min="0" step="any" value={exchangeAmount} onChange={(event) => setExchangeAmount(event.target.value)} placeholder={`输入 ${exchangeFrom} 数量`} /></label>
-            <p className="muted" style={{ fontSize: 11, margin: 0 }}>当前余额：{tokenAmount(user, exchangeFrom).toLocaleString(undefined, { maximumFractionDigits: 8 })} {exchangeFrom}</p>
+            <label>Currency to exchange<select className="field" value={exchangeFrom} onChange={(event) => setExchangeFrom(event.target.value)}>{state.currencies.filter((currency) => currency.symbol !== "USDT").map((currency) => <option key={currency.symbol} value={currency.symbol}>{currency.symbol}</option>)}</select></label>
+            <label>Exchange amount<input className="field" type="number" min="0" step="any" value={exchangeAmount} onChange={(event) => setExchangeAmount(event.target.value)} placeholder={`Enter ${exchangeFrom} amount`} /></label>
+            <p className="muted" style={{ fontSize: 11, margin: 0 }}>Current balance: {tokenAmount(user, exchangeFrom).toLocaleString(undefined, { maximumFractionDigits: 8 })} {exchangeFrom}</p>
             <div className="exchange-quote"><span>{exchangeAmount || "0"} {exchangeFrom}</span><Repeat2 size={16} /><strong>{exchangeQuote.toFixed(2)} USDT</strong></div>
             <div className="rate-row">
               <span>1 {exchangeFrom} ≈ ${exchangeRate.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
-              <button className="tiny-button" type="button" onClick={() => void syncLiveRates()} disabled={syncingRates}><RefreshCw size={13} className={syncingRates ? "animate-spin" : ""} />{syncingRates ? "同步中" : "刷新汇率"}</button>
+              <button className="tiny-button" type="button" onClick={() => void syncLiveRates()} disabled={syncingRates}><RefreshCw size={13} className={syncingRates ? "animate-spin" : ""} />{syncingRates ? "Syncing" : "Refresh rates"}</button>
             </div>
-            <p className="muted" style={{ fontSize: 11 }}>兑换报价以美元计价，目标币种为 USDT。</p>
+            <p className="muted" style={{ fontSize: 11 }}>Exchange quotes are denominated in USD; the target currency is USDT.</p>
             {note && <p className="form-error" role="status">{note}</p>}
-            <button className="button button-primary button-wide" type="button" onClick={confirmExchange}>确认兑换<Check size={15} /></button>
+            <button className="button button-primary button-wide" type="button" onClick={confirmExchange}>Confirm exchange<Check size={15} /></button>
           </div> : confirmedAmount === null ? <form className="stack-form" onSubmit={requestFlow}>
-            {mode === "deposit" && <label>充值币种<select className="field" value={depositCurrency} onChange={(event) => { setDepositCurrency(event.target.value); setConfirmedDepositQuote(null); }}>{state.currencies.map((currency) => <option key={currency.symbol} value={currency.symbol}>{currency.symbol}</option>)}</select></label>}
-            <label>{mode === "deposit" ? `充值数量（${depositCurrency}）` : "金额"}（单笔不超过 1,000,000,000）<input type="number" min="0.00000001" max={MAX_DEMO_AMOUNT} step="any" required value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={mode === "deposit" ? `例如 1 ${depositCurrency}` : "例如 100.00"} /></label>
+            {mode === "deposit" && <label>Deposit currency<select className="field" value={depositCurrency} onChange={(event) => { setDepositCurrency(event.target.value); setConfirmedDepositQuote(null); }}>{state.currencies.map((currency) => <option key={currency.symbol} value={currency.symbol}>{currency.symbol}</option>)}</select></label>}
+            <label>{mode === "deposit" ? `Deposit amount (${depositCurrency})` : "Amount"}（(maximum 1,000,000,000 per request)<input type="number" min="0.00000001" max={MAX_DEMO_AMOUNT} step="any" required value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={mode === "deposit" ? `e.g. 1 ${depositCurrency}` : "e.g. 100.00"} /></label>
             {mode === "deposit" && <div className="exchange-quote"><span>{Number(amount || 0).toLocaleString(undefined, { maximumFractionDigits: 8 })} {depositCurrency}</span><Repeat2 size={16} /><strong>≈ ${liveDepositQuote > 0 ? liveDepositQuote.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0.00"} USD</strong></div>}
-            {mode === "deposit" && <div className="rate-row"><span>{depositRate > 0 ? `1 ${depositCurrency} ≈ $${depositRate.toLocaleString(undefined, { maximumFractionDigits: 6 })} USD` : "该币种行情暂不可用"}</span><button className="tiny-button" type="button" onClick={() => void syncLiveRates()} disabled={syncingRates}><RefreshCw size={13} className={syncingRates ? "animate-spin" : ""} />{syncingRates ? "同步中" : "刷新行情"}</button></div>}
+            {mode === "deposit" && <div className="rate-row"><span>{depositRate > 0 ? `1 ${depositCurrency} ≈ $${depositRate.toLocaleString(undefined, { maximumFractionDigits: 6 })} USD` : "Market data unavailable for this currency"}</span><button className="tiny-button" type="button" onClick={() => void syncLiveRates()} disabled={syncingRates}><RefreshCw size={13} className={syncingRates ? "animate-spin" : ""} />{syncingRates ? "Syncing" : "Refresh market data"}</button></div>}
             {mode === "withdraw" && <>
-              <label>6 位数字提款密码<input type="password" inputMode="numeric" autoComplete="off" maxLength={6} pattern="[0-9]{6}" required value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="输入个人提款密码" /></label>
+              <label>6 -digit withdrawal PIN<input type="password" inputMode="numeric" autoComplete="off" maxLength={6} pattern="[0-9]{6}" required value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="Enter your personal withdrawal PIN" /></label>
             </>}
             {note && <p className={noteIsError ? "form-error" : "success-note"} role="status">{note}</p>}
-            <button className="button button-primary button-wide" type="submit" disabled={validating}>{validating ? "校验中…" : mode === "withdraw" ? "确认提现" : "继续查看地址"}<Check size={15} /></button>
+            <button className="button button-primary button-wide" type="submit" disabled={validating}>{validating ? "Verifying…" : mode === "withdraw" ? "Confirm withdrawal" : "Continue to view address"}<Check size={15} /></button>
           </form> : <div className="stack-form">
-            <p className="success-note">{mode === "deposit" && confirmedDepositQuote ? `申请数量：${confirmedDepositQuote.currencyAmount.toLocaleString(undefined, { maximumFractionDigits: 8 })} ${confirmedDepositQuote.currency} · 约 $${(confirmedDepositQuote.currencyAmount * confirmedDepositQuote.usdPerCoin).toLocaleString(undefined, { maximumFractionDigits: 2 })} USD` : `申请金额：$${confirmedAmount.toFixed(2)} USD`}</p>
+            <p className="success-note">{mode === "deposit" && confirmedDepositQuote ? `Request amount: ${confirmedDepositQuote.currencyAmount.toLocaleString(undefined, { maximumFractionDigits: 8 })} ${confirmedDepositQuote.currency} · about $${(confirmedDepositQuote.currencyAmount * confirmedDepositQuote.usdPerCoin).toLocaleString(undefined, { maximumFractionDigits: 2 })} USD` : `Request amount: $${confirmedAmount.toFixed(2)} USD`}</p>
             {mode === "deposit" && confirmedDepositQuote && <div className="exchange-quote"><span>1 {confirmedDepositQuote.currency} ≈ ${confirmedDepositQuote.usdPerCoin.toLocaleString(undefined, { maximumFractionDigits: 6 })} USD</span><Repeat2 size={16} /><strong>{confirmedDepositQuote.currencyAmount.toLocaleString(undefined, { maximumFractionDigits: 8 })} {confirmedDepositQuote.currency}</strong></div>}
-            {mode === "deposit" && <p className="muted" style={{ fontSize: 11 }}>以上为按当前展示汇率计算的本地演示折算数量，不代表实际到账或链上交易。</p>}
+            {mode === "deposit" && <p className="muted" style={{ fontSize: 11 }}>This local demo conversion uses the displayed rate and does not represent an actual credit or on-chain transaction.</p>}
             {mode === "withdraw" && <>
-              <p className="muted" style={{ fontSize: 11, marginBottom: 0 }}>本次提款地址</p>
-              <div className="address-box">{user?.wallet || "尚未填写个人地址"}</div>
+              <p className="muted" style={{ fontSize: 11, marginBottom: 0 }}>Withdrawal address for this request</p>
+              <div className="address-box">{user?.wallet || "No personal address entered yet"}</div>
             </>}
-            {mode === "deposit" && <><p className="muted" style={{ fontSize: 11, marginBottom: 0 }}>{depositCurrency} 充值地址</p><div className="address-box demo">{depositAddress || "管理员尚未配置此币种的充值地址"}</div></>}
-            {mode === "deposit" && <div className="address-actions"><button className="tiny-button" type="button" disabled={!depositAddress} onClick={copyDepositAddress}><Copy size={13} style={{ verticalAlign: "-2px", marginRight: 5 }} />复制地址</button></div>}
+            {mode === "deposit" && <><p className="muted" style={{ fontSize: 11, marginBottom: 0 }}>{depositCurrency} Deposit address</p><div className="address-box demo">{depositAddress || "The administrator has not configured a deposit address for this currency."}</div></>}
+            {mode === "deposit" && <div className="address-actions"><button className="tiny-button" type="button" disabled={!depositAddress} onClick={copyDepositAddress}><Copy size={13} style={{ verticalAlign: "-2px", marginRight: 5 }} />Copy address</button></div>}
             {mode === "deposit" && receiptUploadOpen && <div className="stack-form">
-              <p className="muted" style={{ fontSize: 11, marginBottom: 0 }}>选择充值凭证图片。提交后会随本地记录显示在当前浏览器的管理页。</p>
-              {receiptImage && <div className="review-controls" style={{ alignItems: "flex-start" }}><img className="comment-image" src={receiptImage} alt="充值凭证预览" style={{ maxHeight: 220, objectFit: "contain" }} /><button className="tiny-button danger" type="button" onClick={() => setReceiptImage("")}>移除图片</button></div>}
-              <div className="review-controls"><label className="button button-ghost file-pick"><ImagePlus size={15} />{receiptImage ? "重新选择图片" : "选择图片"}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleDepositProofChange} /></label>{proofProcessing && <span className="account-meta">图片处理中…</span>}</div>
+              <p className="muted" style={{ fontSize: 11, marginBottom: 0 }}>Choose a deposit receipt image. After submission, it will appear with the local record in this browser’s admin page.</p>
+              {receiptImage && <div className="review-controls" style={{ alignItems: "flex-start" }}><img className="comment-image" src={receiptImage} alt="Deposit receipt preview" style={{ maxHeight: 220, objectFit: "contain" }} /><button className="tiny-button danger" type="button" onClick={() => setReceiptImage("")}>Remove image</button></div>}
+              <div className="review-controls"><label className="button button-ghost file-pick"><ImagePlus size={15} />{receiptImage ? "Choose another image" : "Choose image"}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleDepositProofChange} /></label>{proofProcessing && <span className="account-meta">Processing image…</span>}</div>
             </div>}
             {note && <p className={noteIsError ? "form-error" : "success-note"} role="status">{note}</p>}
-            <button className="button button-primary button-wide" disabled={submitting || proofProcessing || (mode === "deposit" && (!depositAddress || !receiptUploadOpen || !receiptImage))} onClick={submitRequest}>{submitting ? "提交中…" : mode === "deposit" ? "提交图片并创建充值记录" : "确认提现"}</button>
+            <button className="button button-primary button-wide" disabled={submitting || proofProcessing || (mode === "deposit" && (!depositAddress || !receiptUploadOpen || !receiptImage))} onClick={submitRequest}>{submitting ? "Submitting…" : mode === "deposit" ? "Submit image and create deposit record" : "Confirm withdrawal"}</button>
           </div>}
         </section>
       </div>}

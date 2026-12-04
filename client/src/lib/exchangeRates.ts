@@ -36,10 +36,10 @@ export function currentTargets(symbols: string[], marketRates: MarketRates, adju
 export async function fetchMarketRates(currencies: Pick<CurrencyConfig, "symbol" | "coinGeckoId">[]): Promise<MarketRates> {
   if (currencies.length === 0) return {};
   const ids = [...new Set(currencies.map((currency) => currency.coinGeckoId.trim()).filter(Boolean))];
-  if (ids.length !== currencies.length) throw new Error("有币种缺少 CoinGecko ID，请先补全币种行情源配置。");
+  if (ids.length !== currencies.length) throw new Error("One or more currencies are missing a CoinGecko ID. Complete the market data configuration first.");
   const url = `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(ids.join(","))}&vs_currencies=usd`;
   const response = await fetch(url);
-  if (!response.ok) throw new Error("无法获取最新市场汇率，请检查行情 ID 或稍后重试。");
+  if (!response.ok) throw new Error("Could not fetch the latest market rates. Check the market IDs or try again later.");
   const data = await response.json() as Record<string, { usd?: number } | undefined>;
   const rates: MarketRates = {};
   const missing: string[] = [];
@@ -48,6 +48,6 @@ export async function fetchMarketRates(currencies: Pick<CurrencyConfig, "symbol"
     if (Number.isFinite(rate) && rate > 0) rates[currency.symbol] = rate;
     else missing.push(currency.symbol);
   }
-  if (missing.length > 0) throw new Error(`未能获取 ${missing.join("、")} 的市场价，请核对 CoinGecko ID。`);
+  if (missing.length > 0) throw new Error(`Could not fetch market prices for ${missing.join(", ")}. Check the CoinGecko IDs.`);
   return rates;
 }

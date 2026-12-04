@@ -61,14 +61,14 @@ const DEFAULT_MARKET_RATES: MarketRates = { BTC: 100000, ETH: 3500, SOL: 150, US
 const initialState: DemoState = {
   users: [],
   currentEmail: null,
-  comments: [{ id: "sample-comment", email: "community-demo@jisuheike.test", body: "这里是审核通过的演示评论，内容仅用于展示社区样式，不代表真实用户体验。", approved: true, generated: true }],
+  comments: [{ id: "sample-comment", email: "community-demo@jisuheike.test", body: "This is an approved demo comment shown only to illustrate the community layout. It does not represent a real user experience.", approved: true, generated: true }],
   transactions: [],
-  announcement: "演示公告：本页面展示交互原型，不提供真实资金服务。",
+  announcement: "Demo notice: this page is an interactive prototype and does not provide real financial services.",
   currencies: DEFAULT_CURRENCIES,
-  telegramText: "Telegram 联系入口 · 演示链接，可在管理后台编辑",
+  telegramText: "Telegram contact · demo link, editable in the admin console",
   telegramUrl: "https://t.me/",
-  contentTitle: "看见风险，守住边界",
-  contentCopy: "以清晰的信息与负责任的讨论，探索数字安全与技术文化。账户、充值和提取均为本地模拟演示。",
+  contentTitle: "See the risks. Respect the boundaries.",
+  contentCopy: "Explore digital security and technology culture through clear information and responsible discussion. Accounts, deposits, and withdrawals are local simulations.",
   mediaSectionTitle: "",
   mediaSectionContent: "",
   mediaSectionVideo: "",
@@ -79,27 +79,27 @@ const initialState: DemoState = {
   showOfficialContentButton: false,
   exchangeRates: { marketRates: DEFAULT_MARKET_RATES, adjustments: { BTC: 0, ETH: 0, SOL: 0, USDT: 0 }, updatedAt: "", source: "fallback" },
   copy: {
-    brandName: "极速黑客",
+    brandName: "Jisuheike",
     heroKicker: "CYBER CULTURE / DEMO PORTAL",
-    heroHeadline: "看见风险，",
-    heroAccent: "守住边界。",
-    heroIntro: "以清晰的信息、负责任的讨论，探索数字安全与技术文化。这里是可交互的网站原型，不代表真实金融或安全服务。",
-    featureHeading: "让每一步都更清楚",
-    featureIntro: "从安全意识到社区审核，用明确的提示区分事实、演示与个人观点。",
+    heroHeadline: "See the risks,",
+    heroAccent: "respect the boundaries.",
+    heroIntro: "Explore digital security and technology culture through clear information and responsible discussion. This is an interactive website prototype, not a real financial or security service.",
+    featureHeading: "Make every step clearer",
+    featureIntro: "From security awareness to community moderation, clear labels distinguish facts, demos, and personal opinions.",
     features: [
-      { title: "安全意识优先", body: "分享数字安全与技术文化时，鼓励清晰、谨慎和负责任的表达。" },
-      { title: "账户交互演示", body: "在本地体验账户、余额和地址管理界面；所有数值与流程均不可兑换。" },
-      { title: "先审核，再公开", body: "用户留言需经演示管理员审核；管理员生成的示例内容始终会被标明。" },
+      { title: "Security awareness first", body: "When sharing digital security and technology culture, choose clear, careful, and responsible communication." },
+      { title: "Account interaction demo", body: "Explore account, balance, and address management locally; all values and flows are non-redeemable." },
+      { title: "Review before publishing", body: "User comments require demo admin approval; admin-generated examples are always labeled." },
     ],
-    editorialHeading: "技术文化，透明表达",
-    communityHeading: "社区留言",
-    communityIntro: "仅展示已审核内容，不展示发表时间。所有后台生成内容都有演示标识。",
-    demoBanner: "原型预览 / LOCAL DEMO　·　余额、充值、提取均为本地模拟，不连接真实钱包",
-    financialDisclosure: "USDT、TRC-20、余额、充值与提取相关展示均为演示界面，不处理真实资产、不验证地址，也不应向示例地址转账。",
-    aboutHeading: "以清晰为先，以边界为本",
-    aboutIntro: "一个网络安全主题的界面演示项目。",
-    aboutBody: "“极速黑客”是一个中文网络安全主题交互原型，展示响应式首页、账户界面、评论审核和本地管理面板。项目不代表安全审计机构、交易平台或任何受监管金融服务。\n\n注册、登录、密码、评论、余额和管理设置仅保存在当前浏览器的演示存储中，没有真实身份认证、后台账户隔离或跨设备同步。请勿输入个人密码或敏感信息。\n\nUSDT、TRC-20、充值、提取和余额元素只用于界面演示；本站不连接钱包、不验证链上地址、不接受充值、不执行转账，演示地址不可用于任何付款或收款。\n\n管理员生成的示例评论会带有“站方内容”标识，以区别于用户投稿，不应被理解为真实用户体验或推荐。",
-    footerNote: "网络安全主题交互原型 · 不提供金融服务",
+    editorialHeading: "Technology culture, transparently expressed",
+    communityHeading: "Community comments",
+    communityIntro: "Only approved content is shown, without timestamps. All admin-generated content carries a demo label.",
+    demoBanner: "PROTOTYPE PREVIEW / LOCAL DEMO · balances, deposits, and withdrawals are local simulations and do not connect to real wallets",
+    financialDisclosure: "USDT, TRC-20, and all balance, deposit, and withdrawal displays are demo interfaces. No real assets are processed, addresses are not verified, and demo addresses must never receive transfers.",
+    aboutHeading: "Clarity first, boundaries always",
+    aboutIntro: "An interface demo project about digital security.",
+    aboutBody: "\"Jisuheike\" is an interactive prototype about digital security, with a responsive home page, account screens, comment moderation, and a local admin panel. It does not represent a security audit firm, trading platform, or regulated financial service.\n\nRegistration, sign-in, passwords, comments, balances, and admin settings are stored only in this browser for demo purposes. There is no real identity verification, server-side account isolation, or cross-device sync. Do not enter personal passwords or sensitive information.\n\nUSDT, TRC-20, deposits, withdrawals, and balance elements are interface demos only. This site does not connect wallets, verify on-chain addresses, accept deposits, or execute transfers. Demo addresses must not be used for payments or collections.\n\nAdmin-generated example comments carry an \"Official content\" label to distinguish them from user submissions; they are not real user experiences or recommendations.",
+    footerNote: "Digital security interaction prototype · no financial services",
   },
 };
 
@@ -144,7 +144,7 @@ function readState(): DemoState {
           ...record,
           amount: validAmount ? record.amount : 0,
           status: validAmount ? (record.type === "deposit" && oldStatus === "submitted" ? "pending" : oldStatus) : "cancelled",
-          cancellationReason: validAmount ? record.cancellationReason : "金额记录异常，已安全取消且不会入账。",
+          cancellationReason: validAmount ? record.cancellationReason : "Invalid amount record; safely cancelled without crediting the account.",
         };
       }) : initialState.transactions,
       currencies: currencies.length ? currencies : DEFAULT_CURRENCIES,
@@ -174,7 +174,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   };
   useEffect(() => {
     try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); setStorageError(null); }
-    catch { setStorageError("浏览器存储空间不足或不可用，数据尚未持久保存"); }
+    catch { setStorageError("Browser storage is full or unavailable; data has not been persisted"); }
   }, [state]);
 
   const commitNow = (update: (current: DemoState) => DemoState | null) => {
@@ -187,7 +187,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       setStorageError(null);
       return true;
     } catch {
-      setStorageError("浏览器存储空间不足或不可用，数据尚未持久保存");
+      setStorageError("Browser storage is full or unavailable; data has not been persisted");
       return false;
     }
   };
@@ -200,7 +200,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
       setStorageError(null);
       return true;
     } catch {
-      setStorageError("浏览器存储空间不足或不可用，数据尚未持久保存");
+      setStorageError("Browser storage is full or unavailable; data has not been persisted");
       return false;
     }
   };
