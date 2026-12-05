@@ -6,6 +6,7 @@ import { readImageDataUrl, readVideoDataUrl } from "../lib/imageData";
 import { createWithdrawalPinCredentials, isSixDigitPin } from "../lib/withdrawalPin";
 import { formatNewYorkDateTime } from "../lib/dateTime";
 import { currentTargets, fetchMarketRates, getDefaultCoinGeckoId, getEffectiveRate, offsetsFromTargets } from "../lib/exchangeRates";
+import { LANGUAGE_OPTIONS, localizedCopy, type Language } from "../lib/i18n";
 
 const ADMIN_PASSWORD_SHA256 = "c4318372f98f4c46ed3a32c16ee4d7a76c832886d887631c0294b3314f34edf1";
 const MAX_DEMO_AMOUNT = 1_000_000_000;
@@ -50,16 +51,18 @@ export default function AdminPage() {
   const [rejectionReasons, setRejectionReasons] = useState<Record<string, string>>({});
   const [counter, setCounter] = useState(0);
   const [draft, setDraft] = useState<DemoState>(state);
+  const [contentLanguage, setContentLanguage] = useState<Language>("en");
   const [rateSyncing, setRateSyncing] = useState(false);
   const [rateTargets, setRateTargets] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(currentTargets(state.currencies.map((currency) => currency.symbol), state.exchangeRates.marketRates, state.exchangeRates.adjustments)).map(([symbol, rate]) => [symbol, String(rate)])));
   const [rateTargetEdited, setRateTargetEdited] = useState<Record<string, boolean>>({});
   const publicComments = useMemo(() => state.comments, [state.comments]);
   useEffect(() => {
-    setDraft(state);
+    const selectedCopy = state.copyByLanguage?.[contentLanguage] ?? localizedCopy(state.copy, contentLanguage);
+    setDraft({ ...state, copy: selectedCopy });
     const targets = currentTargets(state.currencies.map((currency) => currency.symbol), state.exchangeRates.marketRates, state.exchangeRates.adjustments);
     setRateTargets(Object.fromEntries(Object.entries(targets).map(([symbol, rate]) => [symbol, String(rate)])));
     setRateTargetEdited({});
-  }, [state]);
+  }, [state, contentLanguage]);
 
   const login = async (event: FormEvent) => {
     event.preventDefault();
@@ -322,7 +325,8 @@ export default function AdminPage() {
       targetValues[currency] = target;
     }
     const nextAdjustments = offsetsFromTargets(targetValues, draft.exchangeRates.marketRates, symbols);
-    const next = { ...draft, exchangeRates: { ...draft.exchangeRates, adjustments: nextAdjustments } };
+    const nextCopyByLanguage = { ...(state.copyByLanguage ?? {}), [contentLanguage]: draft.copy };
+    const next = { ...draft, copy: state.language === contentLanguage ? draft.copy : state.copy, copyByLanguage: nextCopyByLanguage, exchangeRates: { ...draft.exchangeRates, adjustments: nextAdjustments } };
     if (saveNow(next)) setStatus("保存成功：站点内容和各币种独立调整已写入当前浏览器；未调整的币种继续跟随市场。");
     else setStatus("保存失败：浏览器未能写入数据。请缩小图片或移除部分内容后重试。");
   };
@@ -392,6 +396,7 @@ export default function AdminPage() {
       </section>}
 
       {tab === "content" && <section className="admin-section admin-grid">
+        <div className="admin-card admin-wide"><h2>前台语言内容</h2><p>后台界面固定显示中文；请选择一种前台语言，编辑后保存即可让访客切换语言时自动显示对应内容。</p><div className="review-controls"><label className="field-label">正在编辑的前台语言<select className="field" value={contentLanguage} onChange={(event) => setContentLanguage(event.target.value as Language)}>{LANGUAGE_OPTIONS.map((option) => <option key={option.code} value={option.code}>{option.nativeLabel} ({option.label})</option>)}</select></label></div></div>
         <div className="admin-card admin-wide"><h2><ImagePlus size={16} style={{ verticalAlign: "-3px", marginRight: 7 }} />品牌与图片</h2><p>选择后会自动压缩为适合本地演示使用的图片预览；确认无误后点击“保存站点内容”应用更改。</p><div className="admin-grid">
           <div className="admin-card"><h2>Logo 图片</h2>{draft.logoImage && <img className="admin-photo-preview" src={draft.logoImage} alt="当前 Logo" />}<label className="file-field">新增/替换 Logo<input type="file" accept="image/*" onChange={(event) => handleUpload("logoImage", event)} /></label>{draft.logoImage && <button className="tiny-button danger" onClick={() => setDraft((old) => ({ ...old, logoImage: "" }))}>恢复图形标志</button>}</div>
           <div className="admin-card"><h2>顶部横幅图</h2>{draft.heroImage && <img className="admin-photo-preview" src={draft.heroImage} alt="当前顶部横幅" />}<label className="file-field">新增/替换横幅<input type="file" accept="image/*" onChange={(event) => handleUpload("heroImage", event)} /></label></div>

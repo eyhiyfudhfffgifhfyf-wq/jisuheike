@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, Route, Switch, useLocation } from "wouter";
 import { Menu, X, Shield, ChevronRight, LogOut, UserRound, KeyRound, CircleHelp } from "lucide-react";
 import NotFound from "@/pages/NotFound";
@@ -12,13 +12,21 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { LANGUAGE_OPTIONS, localizedCopy, uiText, type Language } from "./lib/i18n";
 
 type AuthMode = "login" | "register" | "password" | "forgot" | null;
 
 function SiteHeader({ onAuth, onWithdrawalPin }: { onAuth: (mode: AuthMode) => void; onWithdrawalPin: () => void }) {
   const { state, setState } = useDemo();
   const [open, setOpen] = useState(false);
+  const language = state.language ?? "en";
+  const text = uiText[language];
   const user = state.users.find((entry) => entry.email === state.currentEmail);
+  const changeLanguage = (nextLanguage: Language) => {
+    if (nextLanguage === language) return;
+    const nextCopy = state.copyByLanguage?.[nextLanguage] ?? localizedCopy(state.copy, nextLanguage);
+    setState((old) => ({ ...old, language: nextLanguage, copy: nextCopy, copyByLanguage: { ...(old.copyByLanguage ?? {}), [language]: old.copy, [nextLanguage]: nextCopy } }));
+  };
   const signOut = () => {
     setState((old) => ({ ...old, currentEmail: null }));
     setOpen(false);
@@ -34,24 +42,25 @@ function SiteHeader({ onAuth, onWithdrawalPin }: { onAuth: (mode: AuthMode) => v
       <div className="header-right">
         {user && <span className="signed-chip"><span className="online-dot" />{user.email}</span>}
         <button className="menu-trigger" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen(!open)}>
-          {open ? <X size={19} /> : <Menu size={21} />}<span>Menu</span>
+          {open ? <X size={19} /> : <Menu size={21} />}<span>{text.menu}</span>
         </button>
       </div>
       {open && <>
         <button className="menu-scrim" aria-label="Close menu" onClick={() => setOpen(false)} />
         <nav className="menu-panel">
-          <div className="menu-topline"><span>Quick navigation</span></div>
+          <div className="menu-topline"><span>{text.quick}</span></div>
           {user ? <>
-            <Link href="/account" className="menu-item" onClick={() => setOpen(false)}><UserRound size={17} />Account Center <ChevronRight size={15} /></Link>
-            <button className="menu-item" onClick={() => { setOpen(false); onWithdrawalPin(); }}><KeyRound size={17} />Withdrawal PIN <ChevronRight size={15} /></button>
-            <button className="menu-item" onClick={() => { setOpen(false); onAuth("password"); }}><KeyRound size={17} />Change password <ChevronRight size={15} /></button>
-            <button className="menu-item" onClick={signOut}><LogOut size={17} />Sign out <ChevronRight size={15} /></button>
+            <Link href="/account" className="menu-item" onClick={() => setOpen(false)}><UserRound size={17} />{text.account} <ChevronRight size={15} /></Link>
+            <button className="menu-item" onClick={() => { setOpen(false); onWithdrawalPin(); }}><KeyRound size={17} />{text.pin} <ChevronRight size={15} /></button>
+            <button className="menu-item" onClick={() => { setOpen(false); onAuth("password"); }}><KeyRound size={17} />{text.changePassword} <ChevronRight size={15} /></button>
+            <button className="menu-item" onClick={signOut}><LogOut size={17} />{text.signOut} <ChevronRight size={15} /></button>
           </> : <>
-            <button className="menu-item" onClick={() => { setOpen(false); onAuth("login"); }}><UserRound size={17} />Email login <ChevronRight size={15} /></button>
-            <button className="menu-item" onClick={() => { setOpen(false); onAuth("register"); }}><span className="menu-plus">+</span>Sign up <ChevronRight size={15} /></button>
-            <button className="menu-item" onClick={() => { setOpen(false); onAuth("forgot"); }}><KeyRound size={17} />Forgot password <ChevronRight size={15} /></button>
+            <button className="menu-item" onClick={() => { setOpen(false); onAuth("login"); }}><UserRound size={17} />{text.login} <ChevronRight size={15} /></button>
+            <button className="menu-item" onClick={() => { setOpen(false); onAuth("register"); }}><span className="menu-plus">+</span>{text.signUp} <ChevronRight size={15} /></button>
+            <button className="menu-item" onClick={() => { setOpen(false); onAuth("forgot"); }}><KeyRound size={17} />{text.forgot} <ChevronRight size={15} /></button>
           </>}
-          <Link href="/about" className="menu-item" onClick={() => setOpen(false)}><CircleHelp size={17} />About <ChevronRight size={15} /></Link>
+          <Link href="/about" className="menu-item" onClick={() => setOpen(false)}><CircleHelp size={17} />{text.about} <ChevronRight size={15} /></Link>
+          <div className="language-switcher"><span>{text.language}</span><select aria-label={text.language} value={language} onChange={(event) => changeLanguage(event.target.value as Language)}>{LANGUAGE_OPTIONS.map((option) => <option key={option.code} value={option.code}>{option.nativeLabel}</option>)}</select></div>
         </nav>
       </>}
     </header>
@@ -138,7 +147,10 @@ function Footer() {
 function Site() {
   const [authMode, setAuthMode] = useState<AuthMode>(null);
   const [withdrawalPinOpen, setWithdrawalPinOpen] = useState(false);
-  const { storageError } = useDemo();
+  const { state, storageError } = useDemo();
+  useEffect(() => {
+    document.documentElement.lang = state.language ?? "en";
+  }, [state.language]);
   return <div className="app-frame">
     <SiteHeader onAuth={setAuthMode} onWithdrawalPin={() => setWithdrawalPinOpen(true)} />
     {storageError && <div className="storage-alert" role="alert">Local save failed: {storageError}. Changes are only stored in memory. Remove some images or content and try again before refreshing.</div>}

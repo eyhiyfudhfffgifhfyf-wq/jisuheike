@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { CurrencyConfig, MarketRates, RateAdjustments } from "./exchangeRates";
+import type { Language } from "./i18n";
 
 export type DemoUser = { id: string; email: string; name: string; balance: number; balances?: Record<string, number>; banned: boolean; password: string; wallet: string; withdrawalPinSalt?: string; withdrawalPinHash?: string };
 export type DemoComment = { id: string; email: string; body: string; image?: string; adminReply?: string; approved: boolean; generated: boolean; pinned?: boolean };
@@ -45,6 +46,8 @@ export type DemoState = {
   showOfficialContentButton: boolean;
   exchangeRates: ExchangeRates;
   copy: SiteCopy;
+  language?: Language;
+  copyByLanguage?: Partial<Record<Language, SiteCopy>>;
 };
 
 const STORAGE_KEY = "jisuheike-demo-v1";
@@ -78,6 +81,7 @@ const initialState: DemoState = {
   titleImage: "",
   showOfficialContentButton: false,
   exchangeRates: { marketRates: DEFAULT_MARKET_RATES, adjustments: { BTC: 0, ETH: 0, SOL: 0, USDT: 0 }, updatedAt: "", source: "fallback" },
+  language: "en",
   copy: {
     brandName: "Jisuheike",
     heroKicker: "CYBER CULTURE / DEMO PORTAL",
@@ -149,7 +153,9 @@ function readState(): DemoState {
       }) : initialState.transactions,
       currencies: currencies.length ? currencies : DEFAULT_CURRENCIES,
       exchangeRates: { marketRates, adjustments, updatedAt: typeof savedRates.updatedAt === "string" ? savedRates.updatedAt : "", source: savedRates.source === "live" ? "live" : "fallback" },
+      language: parsed.language === "es" || parsed.language === "pt" || parsed.language === "ko" || parsed.language === "ja" ? parsed.language : "en",
       copy: { ...initialState.copy, ...(parsed.copy ?? {}), features: Array.isArray(parsed.copy?.features) ? parsed.copy.features : initialState.copy.features },
+      copyByLanguage: { en: initialState.copy, ...(parsed.copyByLanguage && typeof parsed.copyByLanguage === "object" ? parsed.copyByLanguage : {}), [parsed.language === "es" || parsed.language === "pt" || parsed.language === "ko" || parsed.language === "ja" ? parsed.language : "en"]: { ...initialState.copy, ...(parsed.copy ?? {}) } },
     };
   } catch { return initialState; }
 }
