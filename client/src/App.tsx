@@ -12,7 +12,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { LANGUAGE_OPTIONS, localizedCopy, uiText, type Language } from "./lib/i18n";
+import { LANGUAGE_OPTIONS, interpolate, localizedCopy, uiText, type Language } from "./lib/i18n";
 
 type AuthMode = "login" | "register" | "password" | "forgot" | null;
 
@@ -41,12 +41,12 @@ function SiteHeader({ onAuth, onWithdrawalPin }: { onAuth: (mode: AuthMode) => v
       </Link>
       <div className="header-right">
         {user && <span className="signed-chip"><span className="online-dot" />{user.email}</span>}
-        <button className="menu-trigger" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen(!open)}>
+        <button className="menu-trigger" aria-label={open ? text.closeMenu : text.menu} aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? <X size={19} /> : <Menu size={21} />}<span>{text.menu}</span>
         </button>
       </div>
       {open && <>
-        <button className="menu-scrim" aria-label="Close menu" onClick={() => setOpen(false)} />
+        <button className="menu-scrim" aria-label={text.closeMenu} onClick={() => setOpen(false)} />
         <nav className="menu-panel">
           <div className="menu-topline"><span>{text.quick}</span></div>
           {user ? <>
@@ -70,6 +70,7 @@ function SiteHeader({ onAuth, onWithdrawalPin }: { onAuth: (mode: AuthMode) => v
 function AuthDialog({ mode, onClose, onMode }: { mode: AuthMode; onClose: () => void; onMode: (mode: AuthMode) => void }) {
   const { state, setState } = useDemo();
   const [, navigate] = useLocation();
+  const text = uiText[state.language ?? "en"];
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [oldPassword, setOldPassword] = useState("");
@@ -81,59 +82,59 @@ function AuthDialog({ mode, onClose, onMode }: { mode: AuthMode; onClose: () => 
     setError("");
     const normalized = email.trim().toLowerCase();
     if (mode === "forgot") {
-      if (!normalized) return setError("Please enter your account (registered email) first.");
+      if (!normalized) return setError(text.missingAccount);
       window.open(state.telegramUrl || "https://t.me/", "_blank", "noopener,noreferrer");
-      setError(`Telegram contact opened. Tell support your account ${normalized} for identity verification.`);
+      setError(interpolate(text.telegramOpened, { email: normalized }));
       return;
     }
     if (mode === "login") {
       const user = state.users.find((entry) => entry.email.toLowerCase() === normalized);
-      if (!user || user.password !== password) return setError("Email or password does not match.");
-      if (user.banned) return setError("This account has been blocked from signing in by the administrator.");
+      if (!user || user.password !== password) return setError(text.emailPasswordMismatch);
+      if (user.banned) return setError(text.blockedAccount);
       setState((old) => ({ ...old, currentEmail: user.email }));
       onClose();
       return;
     }
     if (mode === "register") {
-      if (!normalized.includes("@") || password.length < 6) return setError("Enter a valid email and a password of at least 6 characters.");
-      if (state.users.some((entry) => entry.email.toLowerCase() === normalized)) return setError("That email is already registered. Please use a different email.");
+      if (!normalized.includes("@") || password.length < 6) return setError(text.validEmailPassword);
+      if (state.users.some((entry) => entry.email.toLowerCase() === normalized)) return setError(text.emailRegistered);
       const newUser: DemoUser = { id: crypto.randomUUID(), email: normalized, name: normalized.split("@")[0], balance: 0, balances: {}, banned: false, password, wallet: "" };
       setState((old) => ({ ...old, users: [...old.users, newUser], currentEmail: normalized }));
       onClose();
       return;
     }
-    if (!state.currentEmail) return setError("Please sign in before changing your password.");
+    if (!state.currentEmail) return setError(text.signInBeforePassword);
     const currentUser = state.users.find((entry) => entry.email === state.currentEmail);
-    if (!currentUser) return setError("Current account not found. Please sign in again.");
-    if (currentUser.password !== oldPassword) return setError("Current password is incorrect.");
-    if (password.length < 6) return setError("New password must be at least 6 characters.");
+    if (!currentUser) return setError(text.accountNotFound);
+    if (currentUser.password !== oldPassword) return setError(text.currentPasswordIncorrect);
+    if (password.length < 6) return setError(text.newPasswordMin);
     setState((old) => ({ ...old, users: old.users.map((entry) => entry.email === currentUser.email ? { ...entry, password } : entry) }));
     setOldPassword("");
     setPassword("");
-    window.alert("Password changed successfully");
+    window.alert(text.passwordChanged);
     onClose();
     navigate("/");
   };
 
-  const title = mode === "login" ? "Email login" : mode === "register" ? "Sign up" : mode === "forgot" ? "Forgot password" : "Change password";
+  const title = mode === "login" ? text.emailLoginTitle : mode === "register" ? text.signUpTitle : mode === "forgot" ? text.forgotPasswordTitle : text.changePasswordTitle;
   return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-heading">
-      <button className="modal-close" aria-label="Close" onClick={onClose}><X size={20} /></button>
-      <span className="eyebrow"><span className="online-dot" />LOCAL ACCOUNT / DEMO</span>
+      <button className="modal-close" aria-label={text.close} onClick={onClose}><X size={20} /></button>
+      <span className="eyebrow"><span className="online-dot" />{text.localAccountDemo}</span>
       <h2 id="auth-heading">{title}</h2>
-      {(mode === "forgot" || mode === "password") && <p className="muted">{mode === "forgot" ? "Enter your registered email to open Telegram support. Complete manual identity verification to recover your account." : "Verify your current password before setting a new login password."}</p>}
+      {(mode === "forgot" || mode === "password") && <p className="muted">{mode === "forgot" ? text.forgotDescription : text.passwordDescription}</p>}
       <form onSubmit={submit} className="stack-form" noValidate>
-        {(mode === "login" || mode === "register" || mode === "forgot") && <label>{mode === "forgot" ? "Account (registered email)" : "Email address"}<input type="email" required autoComplete="email" placeholder="name@example.com" value={email} onChange={(event) => setEmail(event.target.value)} /></label>}
-        {mode === "password" && <label>Current login password<input type="password" required autoComplete="current-password" placeholder="Enter your current password" value={oldPassword} onChange={(event) => setOldPassword(event.target.value)} /></label>}
-        {mode === "password" && <label>New login password<input type="password" required minLength={6} autoComplete="new-password" placeholder="At least 6 characters" value={password} onChange={(event) => setPassword(event.target.value)} /></label>}
-        {(mode === "login" || mode === "register") && <label>Password<input type="password" required minLength={6} autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder="At least 6 characters" value={password} onChange={(event) => setPassword(event.target.value)} /></label>}
-        {error && <p className={error.startsWith("Password changed") || error.startsWith("Telegram contact opened") ? "success-note" : "form-error"}>{error}</p>}
-        <button className="button button-primary button-wide" type="submit">{mode === "login" ? "Sign in" : mode === "register" ? "Sign up" : mode === "forgot" ? "Open Telegram support" : "Save new password"}<ChevronRight size={16} /></button>
+        {(mode === "login" || mode === "register" || mode === "forgot") && <label>{mode === "forgot" ? text.accountRegisteredEmail : text.emailAddress}<input type="email" required autoComplete="email" placeholder={text.namePlaceholder} value={email} onChange={(event) => setEmail(event.target.value)} /></label>}
+        {mode === "password" && <label>{text.currentLoginPassword}<input type="password" required autoComplete="current-password" placeholder={text.enterCurrentPassword} value={oldPassword} onChange={(event) => setOldPassword(event.target.value)} /></label>}
+        {mode === "password" && <label>{text.newLoginPassword}<input type="password" required minLength={6} autoComplete="new-password" placeholder={text.atLeast6} value={password} onChange={(event) => setPassword(event.target.value)} /></label>}
+        {(mode === "login" || mode === "register") && <label>{text.password}<input type="password" required minLength={6} autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder={text.atLeast6} value={password} onChange={(event) => setPassword(event.target.value)} /></label>}
+        {error && <p className={error === text.passwordChanged || error.startsWith(text.telegramOpened.split("{email}")[0]) ? "success-note" : "form-error"}>{error}</p>}
+        <button className="button button-primary button-wide" type="submit">{mode === "login" ? text.signIn : mode === "register" ? text.signUpAction : mode === "forgot" ? text.openTelegramSupport : text.saveNewPassword}<ChevronRight size={16} /></button>
       </form>
       <div className="auth-switch">
-        {mode !== "login" && <button onClick={() => { setError(""); onMode("login"); }}>Already have an account? Sign in</button>}
-        {mode !== "register" && <button onClick={() => { setError(""); onMode("register"); }}>Sign up</button>}
-        {mode === "login" && <button onClick={() => { setError(""); onMode("forgot"); }}>Forgot password?</button>}
+        {mode !== "login" && <button onClick={() => { setError(""); onMode("login"); }}>{text.alreadyHaveAccount}</button>}
+        {mode !== "register" && <button onClick={() => { setError(""); onMode("register"); }}>{text.signUpAction}</button>}
+        {mode === "login" && <button onClick={() => { setError(""); onMode("forgot"); }}>{text.forgotQuestion}</button>}
       </div>
     </section>
   </div>;
@@ -141,7 +142,8 @@ function AuthDialog({ mode, onClose, onMode }: { mode: AuthMode; onClose: () => 
 
 function Footer() {
   const { state } = useDemo();
-  return <footer className="site-footer"><div className="footer-brand"><span className="brand-mark small"><Shield size={16} /><i /></span><span>{state.copy.brandName}<span className="brand-dot">.</span></span></div><div className="footer-right"><span>{state.copy.footerNote}</span><Link href="/about">About</Link></div></footer>;
+  const text = uiText[state.language ?? "en"];
+  return <footer className="site-footer"><div className="footer-brand"><span className="brand-mark small"><Shield size={16} /><i /></span><span>{state.copy.brandName}<span className="brand-dot">.</span></span></div><div className="footer-right"><span>{state.copy.footerNote}</span><Link href="/about">{text.footerAbout}</Link></div></footer>;
 }
 
 function Site() {

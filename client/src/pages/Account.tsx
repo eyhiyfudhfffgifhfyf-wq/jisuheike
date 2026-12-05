@@ -7,6 +7,7 @@ import { formatNewYorkDateTime } from "../lib/dateTime";
 import { toast } from "sonner";
 import { readImageDataUrl } from "../lib/imageData";
 import { fetchMarketRates, getEffectiveRate } from "../lib/exchangeRates";
+import { interpolate, uiText } from "../lib/i18n";
 
 const MAX_DEMO_AMOUNT = 1_000_000_000;
 const TOKEN_ICONS: Record<string, string> = { BTC: "₿", ETH: "Ξ", SOL: "S", USDT: "₮", USDC: "$" };
@@ -29,6 +30,7 @@ function transactionStatus(record: TransactionRecord): string {
 
 export default function AccountPage() {
   const { state, setState, commitNow } = useDemo();
+  const text = uiText[state.language ?? "en"];
   const user = state.users.find((entry) => entry.email === state.currentEmail);
   const [mode, setMode] = useState<"deposit" | "withdraw" | "exchange" | null>(null);
   const [exchangeFrom, setExchangeFrom] = useState("ETH");
@@ -118,10 +120,10 @@ export default function AccountPage() {
     if (!user) return;
     const amountValue = Number(exchangeAmount);
     const availableToken = tokenAmount(user, exchangeFrom);
-    if (!Number.isFinite(amountValue) || amountValue <= 0) { setNote("Enter a valid exchange amount."); return; }
-    if (amountValue > availableToken + 1e-9) { setNote(`${exchangeFrom} Insufficient balance. Available: ${availableToken.toFixed(8)} ${exchangeFrom}.`); return; }
+    if (!Number.isFinite(amountValue) || amountValue <= 0) { setNote(text.validExchangeAmount); return; }
+    if (amountValue > availableToken + 1e-9) { setNote(interpolate(text.insufficientToken, { coin: exchangeFrom, available: availableToken.toFixed(8) })); return; }
     const quote = amountValue * exchangeRate / usdtRate;
-    if (!Number.isFinite(quote) || quote <= 0) { setNote("The current exchange rate is unavailable. Refresh market data and try again."); return; }
+    if (!Number.isFinite(quote) || quote <= 0) { setNote(text.rateUnavailable); return; }
     if (!window.confirm(`Confirm exchanging ${amountValue.toLocaleString(undefined, { maximumFractionDigits: 8 })} ${exchangeFrom} for approximately ${quote.toLocaleString(undefined, { maximumFractionDigits: 8 })} USDT?`)) return;
     const saved = commitNow((old) => {
       const latestUser = old.users.find((entry) => entry.email === user.email);
@@ -135,8 +137,8 @@ export default function AccountPage() {
       const nextBalance = old.currencies.reduce((sum, currency) => sum + tokenAmount({ ...latestUser, balances }, currency.symbol) * getEffectiveRate(old.exchangeRates.marketRates, old.exchangeRates.adjustments, currency.symbol), 0);
       return { ...old, users: old.users.map((entry) => entry.email === user.email ? { ...entry, balances, balance: Math.round(nextBalance * 100) / 100 } : entry) };
     });
-    if (!saved) { setNote("Exchange failed. Refresh and try again."); return; }
-    toast.success(`Exchange successful: ${quote.toFixed(8)} USDT`);
+    if (!saved) { setNote(text.exchangeFailed); return; }
+    toast.success(interpolate(text.exchangeSuccessful, { amount: quote.toFixed(8) }));
     closeFlow();
   };
 
@@ -147,13 +149,13 @@ export default function AccountPage() {
     const saved = commitNow((old) => {
       const latestUser = old.users.find((entry) => entry.email === user.email);
       if (old.currentEmail !== user.email || !latestUser || latestUser.banned) {
-        failure = "Your account state changed. Sign in again before saving the withdrawal address.";
+        failure = text.stateChangedSave;
         return null;
       }
       return { ...old, users: old.users.map((entry) => entry.email === user.email ? { ...entry, wallet: wallet.trim() } : entry) };
     });
-    if (saved) { setWallet(wallet.trim()); setNote(""); toast.success("Address saved successfully"); }
-    else setNote(failure || "Save failed: the browser could not save the withdrawal address. Check local storage and try again.");
+    if (saved) { setWallet(wallet.trim()); setNote(""); toast.success(text.addressSaved); }
+    else setNote(failure || text.saveFailed);
   };
 
   const copyDepositAddress = async () => {
@@ -161,7 +163,7 @@ export default function AccountPage() {
       await navigator.clipboard.writeText(depositAddress);
       setNote("");
       setReceiptUploadOpen(true);
-      toast.success("Copied");
+      toast.success(text.copied);
     } catch {
       const field = document.createElement("textarea");
       field.value = depositAddress;
@@ -172,8 +174,8 @@ export default function AccountPage() {
       let copied = false;
       try { copied = document.execCommand("copy"); } catch { copied = false; }
       field.remove();
-      if (copied) { setNote(""); setReceiptUploadOpen(true); toast.success("Copied"); }
-      else setNote("Clipboard access failed. Select and copy the address manually.");
+      if (copied) { setNote(""); setReceiptUploadOpen(true); toast.success(text.copied); }
+      else setNote(text.clipboardFailed);
     }
   };
 
@@ -181,7 +183,7 @@ export default function AccountPage() {
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = "";
     if (!file) return;
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) { setNote("Choose a JPG, PNG, or WebP image."); return; }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) { setNote(text.chooseImageType); return; }
     setProofProcessing(true);
     setNote("");
     try {
@@ -189,7 +191,7 @@ export default function AccountPage() {
       setReceiptImage(dataUrl);
     } catch (error) {
       setReceiptImage("");
-      setNote(error instanceof Error ? error.message : "Could not process this image. Choose another image and try again.");
+      setNote(error instanceof Error ? error.message : text.processImageFailed);
     } finally {
       setProofProcessing(false);
     }
@@ -204,18 +206,18 @@ export default function AccountPage() {
     try {
       const rawValue = Number(amount);
       const value = Math.round(rawValue * 100) / 100;
-      if (!Number.isFinite(rawValue) || rawValue <= 0 || rawValue > MAX_DEMO_AMOUNT || !Number.isFinite(value) || value <= 0) { setNote(`Enter a valid amount greater than 0 and no more than ${MAX_DEMO_AMOUNT.toLocaleString()}.`); return; }
+      if (!Number.isFinite(rawValue) || rawValue <= 0 || rawValue > MAX_DEMO_AMOUNT || !Number.isFinite(value) || value <= 0) { setNote(interpolate(text.validAmount, { max: MAX_DEMO_AMOUNT.toLocaleString() })); return; }
       if (!mode || mode === "exchange" || !user) return;
       if (mode === "deposit") {
-        if (depositRate <= 0) { setNote("The current currency rate is unavailable. Refresh market data and try again."); return; }
+        if (depositRate <= 0) { setNote(text.currencyRateUnavailable); return; }
         setConfirmedDepositQuote({ currency: depositCurrency, currencyAmount: value, usdPerCoin: depositRate });
       }
       if (mode === "withdraw") {
-        if (!user.wallet.trim()) { setNote("Save your personal withdrawal address first."); return; }
-        if (!user.withdrawalPinHash || !user.withdrawalPinSalt) { setNote("No withdrawal PIN is set. Close this dialog and open “Withdrawal PIN” from the top-right menu to set one."); return; }
-        if (!isSixDigitPin(pin)) { setNote("Enter your 6-digit withdrawal PIN."); return; }
-        if (!await verifyWithdrawalPin(pin, user)) { setPin(""); setNote("Incorrect withdrawal PIN. Please try again."); return; }
-        if (value > availableBalance) { setNote(`Insufficient available balance. Available: ${availableBalance.toFixed(2)}; pending frozen amount: ${pendingWithdrawalTotal.toFixed(2)}.`); return; }
+        if (!user.wallet.trim()) { setNote(text.saveAddressFirst); return; }
+        if (!user.withdrawalPinHash || !user.withdrawalPinSalt) { setNote(text.noWithdrawalPin); return; }
+        if (!isSixDigitPin(pin)) { setNote(text.enterPin); return; }
+        if (!await verifyWithdrawalPin(pin, user)) { setPin(""); setNote(text.incorrectPin); return; }
+        if (value > availableBalance) { setNote(interpolate(text.insufficientBalance, { available: availableBalance.toFixed(2), pending: pendingWithdrawalTotal.toFixed(2) })); return; }
         setVerifiedPin({ hash: user.withdrawalPinHash, salt: user.withdrawalPinSalt });
         setPin("");
       } else {
@@ -223,7 +225,7 @@ export default function AccountPage() {
       }
       setConfirmedAmount(value);
     } catch {
-      setNote("This browser cannot verify the withdrawal PIN. Open the preview in a secure context with Web Crypto support.");
+      setNote(text.secureContext);
     } finally {
       flowLock.current = false;
       setValidating(false);
@@ -232,7 +234,7 @@ export default function AccountPage() {
 
   const submitRequest = () => {
     if (submitLock.current || confirmedAmount === null || !mode || mode === "exchange" || !user) return;
-    if (mode === "deposit" && (!depositAddress || !confirmedDepositQuote || !receiptUploadOpen || !receiptImage || proofProcessing)) { setNote("Choose a configured currency address, copy it, and upload a deposit receipt image first."); return; }
+    if (mode === "deposit" && (!depositAddress || !confirmedDepositQuote || !receiptUploadOpen || !receiptImage || proofProcessing)) { setNote(text.depositPrereq); return; }
     submitLock.current = true;
     setSubmitting(true);
     let validationError = "";
@@ -240,28 +242,28 @@ export default function AccountPage() {
     const saved = commitNow((old) => {
       const latestUser = old.users.find((entry) => entry.email === user.email);
       if (old.currentEmail !== user.email || !latestUser || latestUser.banned) {
-        validationError = "Your account state changed. Sign in again before submitting.";
+        validationError = text.stateChangedSubmit;
         return null;
       }
       if (requestMode === "withdraw") {
         if (!latestUser.wallet.trim()) {
-          validationError = "Save your personal withdrawal address first.";
+          validationError = text.saveAddressFirst;
           return null;
         }
         if (!verifiedPin || latestUser.withdrawalPinHash !== verifiedPin.hash || latestUser.withdrawalPinSalt !== verifiedPin.salt) {
-          validationError = "The withdrawal PIN changed or verification expired. Enter the PIN again.";
+          validationError = text.pinExpired;
           return null;
         }
         const frozen = old.transactions
           .filter((record) => record.email === latestUser.email && record.type === "withdraw" && record.status === "pending")
           .reduce((sum, record) => sum + record.amount, 0);
         if (!Number.isFinite(latestUser.balance) || !Number.isFinite(frozen) || frozen < 0) {
-          validationError = "The account balance or frozen amount is invalid. The withdrawal request was not submitted.";
+          validationError = text.invalidBalance;
           return null;
         }
         const latestAvailable = Math.max(0, latestUser.balance - frozen);
         if (confirmedAmount > latestAvailable) {
-          validationError = `Available balance changed, so the withdrawal failed. Available: ${latestAvailable.toFixed(2)}; pending frozen amount: ${frozen.toFixed(2)}.`;
+          validationError = interpolate(text.availableChanged, { available: latestAvailable.toFixed(2), pending: frozen.toFixed(2) });
           return null;
         }
       }
@@ -286,10 +288,10 @@ export default function AccountPage() {
       setConfirmedAmount(null);
       setPin("");
       setVerifiedPin(null);
-      setNote(validationError || "Submission failed: the browser could not save the request. Check local storage and try again.");
+      setNote(validationError || text.submissionSaveFailed);
       return;
     }
-    setNote(requestMode === "withdraw" ? "Withdrawal submitted successfully. Please wait and do not submit again." : "Deposit submitted successfully. Your receipt image and request are now pending review.");
+    setNote(requestMode === "withdraw" ? text.withdrawalSubmitted : text.depositSubmitted);
     setMode(null);
     setAmount("");
     setPin("");
@@ -303,102 +305,102 @@ export default function AccountPage() {
   return <main>
     <div className="page-wrap">
       <div className="page-heading account-page-heading">
-        <div><span className="eyebrow">USER CENTER / 01</span><h1>Account Center</h1></div>
-        <Link className="button button-ghost" href="/"><ArrowLeft size={14} />Return home</Link>
+        <div><span className="eyebrow">{text.userCenter}</span><h1>{text.accountCenter}</h1></div>
+        <Link className="button button-ghost" href="/"><ArrowLeft size={14} />{text.returnHome}</Link>
       </div>
-      {!user ? <section className="panel-card" style={{ marginBottom: 50 }}><div className="card-title"><h2>Not signed in</h2><span>LOCAL ONLY</span></div><p className="muted" style={{ fontSize: 12 }}>Sign in or register from the top menu before viewing your account center.</p><Link href="/" className="button button-primary">Return home to sign in</Link></section> : user.banned ? <section className="panel-card" style={{ marginBottom: 50 }}><div className="demo-warning"><ShieldAlert size={18} />This account has been blocked from signing in by the administrator.</div></section> : <>
+      {!user ? <section className="panel-card" style={{ marginBottom: 50 }}><div className="card-title"><h2>{text.notSignedIn}</h2><span>{text.localOnly}</span></div><p className="muted" style={{ fontSize: 12 }}>{text.signInToAccount}</p><Link href="/" className="button button-primary">{text.returnHomeSignIn}</Link></section> : user.banned ? <section className="panel-card" style={{ marginBottom: 50 }}><div className="demo-warning"><ShieldAlert size={18} />{text.accountBlocked}</div></section> : <>
         <div className="account-layout">
           <div className="account-info">
             <section className="balance-card">
-              <div className="card-title"><h2>Personal account balance</h2></div>
+              <div className="card-title"><h2>{text.personalBalance}</h2></div>
               <div className="balance-value">${availableBalance.toFixed(2)}</div>
-              <div className="balance-caption">Available balance</div>
+              <div className="balance-caption">{text.availableBalance}</div>
               {balanceItems.length > 0 && <div className="token-balances">{balanceItems.map((item) => <div className="token-balance-row" key={item.symbol}><span className="token-icon">{TOKEN_LOGOS[item.symbol] ? <img className="token-logo" src={TOKEN_LOGOS[item.symbol]} alt={`${item.symbol} logo`} /> : TOKEN_ICONS[item.symbol] ?? item.symbol.slice(0, 1)}</span><span className="token-balance-main"><strong>{item.symbol}</strong><span>{item.amount.toLocaleString(undefined, { maximumFractionDigits: 8 })} {item.symbol}</span></span><span className="token-balance-price">${item.rate.toLocaleString(undefined, { maximumFractionDigits: 6 })}<small>≈ ${item.usdValue.toLocaleString(undefined, { maximumFractionDigits: 2 })}</small></span></div>)}</div>}
               {pendingWithdrawalTotal > 0 && <p className="muted" style={{ fontSize: 11, margin: "10px 0 0" }}>Withdrawal pending review (frozen): {pendingWithdrawalTotal.toFixed(2)}</p>}
               <div className="balance-actions">
-                <button className="button button-primary" onClick={() => openFlow("deposit")}><ArrowDownToLine size={15} />Deposit</button>
-                <button className="button" onClick={() => openFlow("withdraw")}><ArrowUpFromLine size={15} />Withdraw</button>
-                <button className="button" onClick={openExchange}><Repeat2 size={15} />Exchange</button>
+                <button className="button button-primary" onClick={() => openFlow("deposit")}><ArrowDownToLine size={15} />{text.deposit}</button>
+                <button className="button" onClick={() => openFlow("withdraw")}><ArrowUpFromLine size={15} />{text.withdraw}</button>
+                <button className="button" onClick={openExchange}><Repeat2 size={15} />{text.exchange}</button>
               </div>
             </section>
           </div>
 
           <div className="account-info">
             <section className="panel-card">
-              <div className="card-title"><h2>My withdrawal address</h2></div>
+              <div className="card-title"><h2>{text.withdrawalAddress}</h2></div>
               <form className="wallet-form" onSubmit={saveWallet} noValidate>
-                <label>USDT TRC-20 Address<input className="field" value={wallet} onChange={(event) => setWallet(event.target.value)} placeholder="Enter an address; do not use a real key" /></label>
-                <button className="button button-primary" type="submit"><Check size={15} />Save address</button>
+                <label>USDT TRC-20 Address<input className="field" value={wallet} onChange={(event) => setWallet(event.target.value)} placeholder={text.walletPlaceholder} /></label>
+                <button className="button button-primary" type="submit"><Check size={15} />{text.saveAddress}</button>
               </form>
             </section>
             <section className="panel-card">
-              <div className="card-title"><h2>Account information</h2></div>
-              <div className="info-row"><span>Email</span><span>{user.email}</span></div>
-              <div className="info-row"><span>Account status</span><span>{user.banned ? "Blocked" : "Active"}</span></div>
-              <div className="info-row"><span>Withdrawal PIN</span><span>{user.withdrawalPinHash && user.withdrawalPinSalt ? "Set" : "Not set"}</span></div>
-              <div className="info-row"><span>Storage</span><span>This browser localStorage</span></div>
-              <div className="info-row"><span>Cross-device sync</span><span>Not supported</span></div>
+              <div className="card-title"><h2>{text.accountInformation}</h2></div>
+              <div className="info-row"><span>{text.email}</span><span>{user.email}</span></div>
+              <div className="info-row"><span>{text.accountStatus}</span><span>{user.banned ? text.blocked : text.active}</span></div>
+              <div className="info-row"><span>{text.pin}</span><span>{user.withdrawalPinHash && user.withdrawalPinSalt ? text.set : text.notSet}</span></div>
+              <div className="info-row"><span>{text.storage}</span><span>{text.browserStorage}</span></div>
+              <div className="info-row"><span>{text.crossDevice}</span><span>{text.notSupported}</span></div>
             </section>
           </div>
         </div>
 
         <section className="section" style={{ paddingTop: 15 }}>
-          <div className="section-head"><div><span className="eyebrow">MY TRANSACTIONS</span><h2>My deposit / withdrawal history</h2></div></div>
-          {myTransactions.length === 0 ? <div className="empty-note">No deposit or withdrawal requests yet.</div> : <div className="comment-list">{myTransactions.map((record) => <article className="comment-review" key={record.id}>
+          <div className="section-head"><div><span className="eyebrow">{text.myTransactions}</span><h2>{text.transactionHistory}</h2></div></div>
+          {myTransactions.length === 0 ? <div className="empty-note">{text.noRequests}</div> : <div className="comment-list">{myTransactions.map((record) => <article className="comment-review" key={record.id}>
             <div className="comment-top"><span className="comment-name">{record.type === "deposit" ? `Deposit${record.currency ? ` · ${record.currency}` : ""}` : "Withdraw"} · ${record.amount.toFixed(2)} USD</span><span className={record.type === "withdraw" && (record.status === "rejected" || record.status === "cancelled") ? "demo-tag" : "status-tag"}>{transactionStatus(record)}</span></div>
             <div className="account-meta">{formatNewYorkDateTime(record.createdAt)}</div>
-            {record.status === "rejected" && record.rejectionReason && <p className="form-error">Rejection reason: {record.rejectionReason}</p>}
-            {record.type === "withdraw" && record.status === "cancelled" && record.cancellationReason && <p className="muted">Admin cancellation note: {record.cancellationReason}</p>}
+            {record.status === "rejected" && record.rejectionReason && <p className="form-error">{interpolate(text.rejectionReason, { reason: record.rejectionReason })}</p>}
+            {record.type === "withdraw" && record.status === "cancelled" && record.cancellationReason && <p className="muted">{interpolate(text.cancellationNote, { reason: record.cancellationReason })}</p>}
           </article>)}</div>}
         </section>
 
-        {myPendingComments.length > 0 && <section className="section" style={{ paddingTop: 20 }}><div className="section-head"><div><span className="eyebrow">MY SUBMISSIONS</span><h2>My pending comments</h2></div><p>It will appear in the public comments after approval.</p></div><div className="comment-list">{myPendingComments.map((comment) => <article className="comment" key={comment.id}><div className="comment-top"><span className="comment-name">My comment</span><span className="status-tag">Pending review</span></div>{comment.body && <div className="comment-body">{comment.body}</div>}{comment.image && <img className="comment-image" src={comment.image} alt="Image attached to my comment" />}</article>)}</div></section>}
+        {myPendingComments.length > 0 && <section className="section" style={{ paddingTop: 20 }}><div className="section-head"><div><span className="eyebrow">{text.mySubmissions}</span><h2>{text.pendingComments}</h2></div><p>{text.approvalPublic}</p></div><div className="comment-list">{myPendingComments.map((comment) => <article className="comment" key={comment.id}><div className="comment-top"><span className="comment-name">{text.myComment}</span><span className="status-tag">{text.pendingReview}</span></div>{comment.body && <div className="comment-body">{comment.body}</div>}{comment.image && <img className="comment-image" src={comment.image} alt={text.addImage} />}</article>)}</div></section>}
       </>}
 
         {mode && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) closeFlow(); }}>
         <section className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="transaction-heading">
-          <button className="modal-close" aria-label="Close" onClick={closeFlow}>×</button>
-          <span className="eyebrow"><Wallet size={14} />ACCOUNT REQUEST</span>
-          <h2 id="transaction-heading">{mode === "deposit" ? "Deposit" : mode === "withdraw" ? "Withdraw" : "Currency exchange"}</h2>
+          <button className="modal-close" aria-label={text.close} onClick={closeFlow}>×</button>
+          <span className="eyebrow"><Wallet size={14} />{text.accountRequest}</span>
+          <h2 id="transaction-heading">{mode === "deposit" ? text.deposit : mode === "withdraw" ? text.withdraw : text.currencyExchange}</h2>
           {mode === "exchange" ? <div className="stack-form">
-            <label>Currency to exchange<select className="field" value={exchangeFrom} onChange={(event) => setExchangeFrom(event.target.value)}>{state.currencies.filter((currency) => currency.symbol !== "USDT").map((currency) => <option key={currency.symbol} value={currency.symbol}>{currency.symbol}</option>)}</select></label>
-            <label>Exchange amount<input className="field" type="number" min="0" step="any" value={exchangeAmount} onChange={(event) => setExchangeAmount(event.target.value)} placeholder={`Enter ${exchangeFrom} amount`} /></label>
-            <p className="muted" style={{ fontSize: 11, margin: 0 }}>Current balance: {tokenAmount(user, exchangeFrom).toLocaleString(undefined, { maximumFractionDigits: 8 })} {exchangeFrom}</p>
+            <label>{text.currencyToExchange}<select className="field" value={exchangeFrom} onChange={(event) => setExchangeFrom(event.target.value)}>{state.currencies.filter((currency) => currency.symbol !== "USDT").map((currency) => <option key={currency.symbol} value={currency.symbol}>{currency.symbol}</option>)}</select></label>
+            <label>{text.exchangeAmount}<input className="field" type="number" min="0" step="any" value={exchangeAmount} onChange={(event) => setExchangeAmount(event.target.value)} placeholder={interpolate(text.enterCoinAmount, { coin: exchangeFrom })} /></label>
+            <p className="muted" style={{ fontSize: 11, margin: 0 }}>{interpolate(text.currentBalance, { amount: tokenAmount(user, exchangeFrom).toLocaleString(undefined, { maximumFractionDigits: 8 }), coin: exchangeFrom })}</p>
             <div className="exchange-quote"><span>{exchangeAmount || "0"} {exchangeFrom}</span><Repeat2 size={16} /><strong>{exchangeQuote.toFixed(2)} USDT</strong></div>
             <div className="rate-row">
               <span>1 {exchangeFrom} ≈ ${exchangeRate.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
-              <button className="tiny-button" type="button" onClick={() => void syncLiveRates()} disabled={syncingRates}><RefreshCw size={13} className={syncingRates ? "animate-spin" : ""} />{syncingRates ? "Syncing" : "Refresh rates"}</button>
+              <button className="tiny-button" type="button" onClick={() => void syncLiveRates()} disabled={syncingRates}><RefreshCw size={13} className={syncingRates ? "animate-spin" : ""} />{syncingRates ? text.sync : text.refreshRates}</button>
             </div>
-            <p className="muted" style={{ fontSize: 11 }}>Exchange quotes are denominated in USD; the target currency is USDT.</p>
+            <p className="muted" style={{ fontSize: 11 }}>{text.exchangeQuoteNote}</p>
             {note && <p className="form-error" role="status">{note}</p>}
-            <button className="button button-primary button-wide" type="button" onClick={confirmExchange}>Confirm exchange<Check size={15} /></button>
+            <button className="button button-primary button-wide" type="button" onClick={confirmExchange}>{text.confirmExchange}<Check size={15} /></button>
           </div> : confirmedAmount === null ? <form className="stack-form" onSubmit={requestFlow} noValidate>
-            {mode === "deposit" && <label>Deposit currency<select className="field" value={depositCurrency} onChange={(event) => { setDepositCurrency(event.target.value); setConfirmedDepositQuote(null); }}>{state.currencies.map((currency) => <option key={currency.symbol} value={currency.symbol}>{currency.symbol}</option>)}</select></label>}
-            <label>{mode === "deposit" ? `Deposit amount (${depositCurrency})` : "Amount"} (maximum 1,000,000,000 per request)<input type="number" min="0.00000001" max={MAX_DEMO_AMOUNT} step="any" required value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={mode === "deposit" ? `e.g. 1 ${depositCurrency}` : "e.g. 100.00"} /></label>
+            {mode === "deposit" && <label>{text.depositCurrency}<select className="field" value={depositCurrency} onChange={(event) => { setDepositCurrency(event.target.value); setConfirmedDepositQuote(null); }}>{state.currencies.map((currency) => <option key={currency.symbol} value={currency.symbol}>{currency.symbol}</option>)}</select></label>}
+            <label>{mode === "deposit" ? interpolate(text.depositAmount, { currency: depositCurrency }) : text.amount} {text.amountMaximum}<input type="number" min="0.00000001" max={MAX_DEMO_AMOUNT} step="any" required value={amount} onChange={(event) => setAmount(event.target.value)} placeholder={mode === "deposit" ? interpolate(text.exampleCoin, { amount: 1, currency: depositCurrency }) : text.exampleUsd} /></label>
             {mode === "deposit" && <div className="exchange-quote"><span>{Number(amount || 0).toLocaleString(undefined, { maximumFractionDigits: 8 })} {depositCurrency}</span><Repeat2 size={16} /><strong>≈ ${liveDepositQuote > 0 ? liveDepositQuote.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0.00"} USD</strong></div>}
-            {mode === "deposit" && <div className="rate-row"><span>{depositRate > 0 ? `1 ${depositCurrency} ≈ $${depositRate.toLocaleString(undefined, { maximumFractionDigits: 6 })} USD` : "Market data unavailable for this currency"}</span><button className="tiny-button" type="button" onClick={() => void syncLiveRates()} disabled={syncingRates}><RefreshCw size={13} className={syncingRates ? "animate-spin" : ""} />{syncingRates ? "Syncing" : "Refresh market data"}</button></div>}
+            {mode === "deposit" && <div className="rate-row"><span>{depositRate > 0 ? `1 ${depositCurrency} ≈ $${depositRate.toLocaleString(undefined, { maximumFractionDigits: 6 })} USD` : text.marketUnavailable}</span><button className="tiny-button" type="button" onClick={() => void syncLiveRates()} disabled={syncingRates}><RefreshCw size={13} className={syncingRates ? "animate-spin" : ""} />{syncingRates ? text.sync : text.refreshMarket}</button></div>}
             {mode === "withdraw" && <>
-              <label>6 -digit withdrawal PIN<input type="password" inputMode="numeric" autoComplete="off" maxLength={6} pattern="[0-9]{6}" required value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="Enter your personal withdrawal PIN" /></label>
+              <label>{text.withdrawalPinLabel}<input type="password" inputMode="numeric" autoComplete="off" maxLength={6} pattern="[0-9]{6}" required value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder={text.enterPersonalPin} /></label>
             </>}
             {note && <p className={noteIsError ? "form-error" : "success-note"} role="status">{note}</p>}
-            <button className="button button-primary button-wide" type="submit" disabled={validating}>{validating ? "Verifying…" : mode === "withdraw" ? "Confirm withdrawal" : "Continue to view address"}<Check size={15} /></button>
+            <button className="button button-primary button-wide" type="submit" disabled={validating}>{validating ? text.verifying : mode === "withdraw" ? text.confirmWithdrawal : text.continueAddress}<Check size={15} /></button>
           </form> : <div className="stack-form">
-            <p className="success-note">{mode === "deposit" && confirmedDepositQuote ? `Request amount: ${confirmedDepositQuote.currencyAmount.toLocaleString(undefined, { maximumFractionDigits: 8 })} ${confirmedDepositQuote.currency} · about $${(confirmedDepositQuote.currencyAmount * confirmedDepositQuote.usdPerCoin).toLocaleString(undefined, { maximumFractionDigits: 2 })} USD` : `Request amount: $${confirmedAmount.toFixed(2)} USD`}</p>
+            <p className="success-note">{mode === "deposit" && confirmedDepositQuote ? interpolate(text.requestAmount, { amount: confirmedDepositQuote.currencyAmount.toLocaleString(undefined, { maximumFractionDigits: 8 }), currency: confirmedDepositQuote.currency, usd: (confirmedDepositQuote.currencyAmount * confirmedDepositQuote.usdPerCoin).toLocaleString(undefined, { maximumFractionDigits: 2 }) }) : interpolate(text.requestUsd, { amount: confirmedAmount.toFixed(2) })}</p>
             {mode === "deposit" && confirmedDepositQuote && <div className="exchange-quote"><span>1 {confirmedDepositQuote.currency} ≈ ${confirmedDepositQuote.usdPerCoin.toLocaleString(undefined, { maximumFractionDigits: 6 })} USD</span><Repeat2 size={16} /><strong>{confirmedDepositQuote.currencyAmount.toLocaleString(undefined, { maximumFractionDigits: 8 })} {confirmedDepositQuote.currency}</strong></div>}
-            {mode === "deposit" && <p className="muted" style={{ fontSize: 11 }}>This local demo conversion uses the displayed rate and does not represent an actual credit or on-chain transaction.</p>}
+            {mode === "deposit" && <p className="muted" style={{ fontSize: 11 }}>{text.localConversion}</p>}
             {mode === "withdraw" && <>
-              <p className="muted" style={{ fontSize: 11, marginBottom: 0 }}>Withdrawal address for this request</p>
-              <div className="address-box">{user?.wallet || "No personal address entered yet"}</div>
+              <p className="muted" style={{ fontSize: 11, marginBottom: 0 }}>{text.withdrawalAddressFor}</p>
+              <div className="address-box">{user?.wallet || text.noAddress}</div>
             </>}
-            {mode === "deposit" && <><p className="muted" style={{ fontSize: 11, marginBottom: 0 }}>{depositCurrency} Deposit address</p><div className="address-box demo">{depositAddress || "The administrator has not configured a deposit address for this currency."}</div></>}
-            {mode === "deposit" && <div className="address-actions"><button className="tiny-button" type="button" disabled={!depositAddress} onClick={copyDepositAddress}><Copy size={13} style={{ verticalAlign: "-2px", marginRight: 5 }} />Copy address</button></div>}
+            {mode === "deposit" && <><p className="muted" style={{ fontSize: 11, marginBottom: 0 }}>{interpolate(text.depositAddress, { currency: depositCurrency })}</p><div className="address-box demo">{depositAddress || text.noDepositAddress}</div></>}
+            {mode === "deposit" && <div className="address-actions"><button className="tiny-button" type="button" disabled={!depositAddress} onClick={copyDepositAddress}><Copy size={13} style={{ verticalAlign: "-2px", marginRight: 5 }} />{text.copyAddress}</button></div>}
             {mode === "deposit" && receiptUploadOpen && <div className="stack-form">
-              <p className="muted" style={{ fontSize: 11, marginBottom: 0 }}>Choose a deposit receipt image. After submission, it will appear with the local record in this browser’s admin page.</p>
-              {receiptImage && <div className="review-controls" style={{ alignItems: "flex-start" }}><img className="comment-image" src={receiptImage} alt="Deposit receipt preview" style={{ maxHeight: 220, objectFit: "contain" }} /><button className="tiny-button danger" type="button" onClick={() => setReceiptImage("")}>Remove image</button></div>}
-              <div className="review-controls"><label className="button button-ghost file-pick"><ImagePlus size={15} />{receiptImage ? "Choose another image" : "Choose image"}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleDepositProofChange} /></label>{proofProcessing && <span className="account-meta">Processing image…</span>}</div>
+              <p className="muted" style={{ fontSize: 11, marginBottom: 0 }}>{text.chooseReceipt}</p>
+              {receiptImage && <div className="review-controls" style={{ alignItems: "flex-start" }}><img className="comment-image" src={receiptImage} alt={text.depositReceiptPreview} style={{ maxHeight: 220, objectFit: "contain" }} /><button className="tiny-button danger" type="button" onClick={() => setReceiptImage("")}>{text.removeReceipt}</button></div>}
+              <div className="review-controls"><label className="button button-ghost file-pick"><ImagePlus size={15} />{receiptImage ? text.chooseAnother : text.chooseImage}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleDepositProofChange} /></label>{proofProcessing && <span className="account-meta">{text.processingImage}</span>}</div>
             </div>}
             {note && <p className={noteIsError ? "form-error" : "success-note"} role="status">{note}</p>}
-            <button className="button button-primary button-wide" disabled={submitting || proofProcessing || (mode === "deposit" && (!depositAddress || !receiptUploadOpen || !receiptImage))} onClick={submitRequest}>{submitting ? "Submitting…" : mode === "deposit" ? "Submit image and create deposit record" : "Confirm withdrawal"}</button>
+            <button className="button button-primary button-wide" disabled={submitting || proofProcessing || (mode === "deposit" && (!depositAddress || !receiptUploadOpen || !receiptImage))} onClick={submitRequest}>{submitting ? text.submitting : mode === "deposit" ? text.submitDeposit : text.confirmWithdrawal}</button>
           </div>}
         </section>
       </div>}
