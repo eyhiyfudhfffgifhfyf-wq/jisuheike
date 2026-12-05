@@ -61,6 +61,7 @@ const enUi = {
   currencyExchange: "Currency exchange", currencyToExchange: "Currency to exchange", exchangeAmount: "Exchange amount", enterCoinAmount: "Enter {coin} amount", currentBalance: "Current balance: {amount} {coin}", sync: "Syncing", refreshRates: "Refresh rates", exchangeQuoteNote: "Exchange quotes are denominated in USD; the target currency is USDT.", confirmExchange: "Confirm exchange", validExchangeAmount: "Enter a valid exchange amount.", insufficientToken: "{coin} Insufficient balance. Available: {available} {coin}.", rateUnavailable: "The current exchange rate is unavailable. Refresh market data and try again.", exchangeFailed: "Exchange failed. Refresh and try again.", exchangeSuccessful: "Exchange successful: {amount} USDT",
   depositCurrency: "Deposit currency", amountMaximum: "Amount (maximum 1,000,000,000 per request)", depositAmount: "Deposit amount ({currency})", amount: "Amount", exampleCoin: "e.g. {amount} {currency}", exampleUsd: "e.g. 100.00", marketUnavailable: "Market data unavailable for this currency", refreshMarket: "Refresh market data", withdrawalPinLabel: "6-digit withdrawal PIN", enterPersonalPin: "Enter your personal withdrawal PIN", verifying: "Verifying…", confirmWithdrawal: "Confirm withdrawal", continueAddress: "Continue to view address", requestAmount: "Request amount: {amount} {currency} · about ${usd} USD", requestUsd: "Request amount: ${amount} USD", localConversion: "This local demo conversion uses the displayed rate and does not represent an actual credit or on-chain transaction.", withdrawalAddressFor: "Withdrawal address for this request", noAddress: "No personal address entered yet", depositAddress: "{currency} Deposit address", noDepositAddress: "The administrator has not configured a deposit address for this currency.", copyAddress: "Copy address", chooseReceipt: "Choose a deposit receipt image. After submission, it will appear with the local record in this browser’s admin page.", depositReceiptPreview: "Deposit receipt preview", chooseAnother: "Choose another image", chooseImage: "Choose image", processingImage: "Processing image…", submitDeposit: "Submit image and create deposit record", submitting: "Submitting…", removeReceipt: "Remove image", copied: "Copied", clipboardFailed: "Clipboard access failed. Select and copy the address manually.", chooseImageType: "Choose a JPG, PNG, or WebP image.", processImageFailed: "Could not process this image. Choose another image and try again.", validAmount: "Enter a valid amount greater than 0 and no more than {max}.", currencyRateUnavailable: "The current currency rate is unavailable. Refresh market data and try again.", saveAddressFirst: "Save your personal withdrawal address first.", noWithdrawalPin: "No withdrawal PIN is set. Close this dialog and open “Withdrawal PIN” from the top-right menu to set one.", enterPin: "Enter your 6-digit withdrawal PIN.", incorrectPin: "Incorrect withdrawal PIN. Please try again.", insufficientBalance: "Insufficient available balance. Available: {available}; pending frozen amount: {pending}.", secureContext: "This browser cannot verify the withdrawal PIN. Open the preview in a secure context with Web Crypto support.", depositPrereq: "Choose a configured currency address, copy it, and upload a deposit receipt image first.", stateChangedSubmit: "Your account state changed. Sign in again before submitting.", pinExpired: "The withdrawal PIN changed or verification expired. Enter the PIN again.", invalidBalance: "The account balance or frozen amount is invalid. The withdrawal request was not submitted.", availableChanged: "Available balance changed, so the withdrawal failed. Available: {available}; pending frozen amount: {pending}.", submissionSaveFailed: "Submission failed: the browser could not save the request. Check local storage and try again.", withdrawalSubmitted: "Withdrawal submitted successfully. Please wait and do not submit again.", depositSubmitted: "Deposit submitted successfully. Your receipt image and request are now pending review.", addressSaved: "Address saved successfully", stateChangedSave: "Your account state changed. Sign in again before saving the withdrawal address.", saveFailed: "Save failed: the browser could not save the withdrawal address. Check local storage and try again.",
   setWithdrawalPin: "Set withdrawal PIN", changeWithdrawalPin: "Change withdrawal PIN", currentWithdrawalPin: "Current withdrawal PIN", newWithdrawalPin: "New withdrawal PIN", confirmNewPin: "Confirm new withdrawal PIN", sixDigits: "6 digits", enterDigitsAgain: "Enter the 6 digits again", saving: "Saving…", verifySavePin: "Verify current PIN and save new PIN", signInBeforePin: "Please sign in before setting a withdrawal PIN.", pinSixDigits: "Withdrawal PIN must be 6 digits.", pinMismatch: "The new withdrawal PIN entries do not match.", incompletePin: "The current withdrawal PIN record is incomplete. Reset it from the demo admin console.", currentPinRequired: "Enter the current 6-digit withdrawal PIN.", currentPinIncorrect: "Current withdrawal PIN is incorrect.", stateChangedPin: "Your sign-in state changed. Sign in again before setting a withdrawal PIN.", pinChangedOther: "The withdrawal PIN changed in another operation. Close this window and try again.", savePinFailed: "Save failed: the browser could not save the withdrawal PIN. Check browser storage and try again.", pinSetSuccess: "PIN set successfully. Returning to the page.", securePin: "This browser cannot safely process the PIN. Open the preview in a secure context with Web Crypto support.",
+  videoPlay: "Play video", videoPause: "Pause video", videoBack10: "Back 10 seconds", videoForward10: "Forward 10 seconds", videoMute: "Mute video", videoUnmute: "Unmute video", videoFullscreen: "Enter fullscreen", videoExitFullscreen: "Exit fullscreen", videoProgress: "Video progress", videoTime: "{current} of {duration}",
 };
 
 export const uiText: Record<Language, Record<string, string>> = {
@@ -115,3 +116,39 @@ uiText.es.accountBalance = "Saldo de la cuenta";
 uiText.pt.accountBalance = "Saldo da conta";
 uiText.ko.accountBalance = "계정 잔액";
 uiText.ja.accountBalance = "アカウント残高";
+uiText.es.videoPlay = "Reproducir vídeo";
+uiText.es.videoPause = "Pausar vídeo";
+uiText.es.videoBack10 = "Retroceder 10 segundos";
+uiText.es.videoForward10 = "Avanzar 10 segundos";
+uiText.es.videoMute = "Silenciar vídeo";
+uiText.es.videoUnmute = "Activar sonido del vídeo";
+uiText.es.videoFullscreen = "Entrar en pantalla completa";
+uiText.es.videoExitFullscreen = "Salir de pantalla completa";
+uiText.es.videoProgress = "Progreso del vídeo";
+uiText.pt.videoPlay = "Reproduzir vídeo";
+uiText.pt.videoPause = "Pausar vídeo";
+uiText.pt.videoBack10 = "Voltar 10 segundos";
+uiText.pt.videoForward10 = "Avançar 10 segundos";
+uiText.pt.videoMute = "Silenciar vídeo";
+uiText.pt.videoUnmute = "Ativar som do vídeo";
+uiText.pt.videoFullscreen = "Entrar em tela cheia";
+uiText.pt.videoExitFullscreen = "Sair da tela cheia";
+uiText.pt.videoProgress = "Progresso do vídeo";
+uiText.ko.videoPlay = "동영상 재생";
+uiText.ko.videoPause = "동영상 일시정지";
+uiText.ko.videoBack10 = "10초 뒤로";
+uiText.ko.videoForward10 = "10초 앞으로";
+uiText.ko.videoMute = "동영상 음소거";
+uiText.ko.videoUnmute = "동영상 소리 켜기";
+uiText.ko.videoFullscreen = "전체 화면 시작";
+uiText.ko.videoExitFullscreen = "전체 화면 종료";
+uiText.ko.videoProgress = "동영상 진행률";
+uiText.ja.videoPlay = "動画を再生";
+uiText.ja.videoPause = "動画を一時停止";
+uiText.ja.videoBack10 = "10秒戻る";
+uiText.ja.videoForward10 = "10秒進む";
+uiText.ja.videoMute = "動画をミュート";
+uiText.ja.videoUnmute = "動画の音声をオン";
+uiText.ja.videoFullscreen = "全画面表示";
+uiText.ja.videoExitFullscreen = "全画面表示を終了";
+uiText.ja.videoProgress = "動画の進行状況";
