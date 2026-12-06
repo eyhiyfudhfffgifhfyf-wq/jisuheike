@@ -40,6 +40,10 @@ export type DemoState = {
   mediaSectionContent: string;
   mediaSectionVideo: string;
   showMediaSection: boolean;
+  showPopup: boolean;
+  popupTitle: string;
+  popupContent: string;
+  popupImage: string;
   heroImage: string;
   logoImage: string;
   titleImage: string;
@@ -76,6 +80,10 @@ const initialState: DemoState = {
   mediaSectionContent: "",
   mediaSectionVideo: "",
   showMediaSection: false,
+  showPopup: false,
+  popupTitle: "Announcement",
+  popupContent: "",
+  popupImage: "",
   heroImage: HERO_IMAGE,
   logoImage: "",
   titleImage: "",

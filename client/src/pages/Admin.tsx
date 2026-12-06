@@ -244,7 +244,7 @@ export default function AdminPage() {
     }
   };
 
-  const handleUpload = async (key: "heroImage" | "logoImage" | "titleImage", event: ChangeEvent<HTMLInputElement>) => {
+  const handleUpload = async (key: "heroImage" | "logoImage" | "titleImage" | "popupImage", event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]; if (!file) return;
     try { const image = await readImageDataUrl(file); setDraft((old) => ({ ...old, [key]: image })); setStatus("图片已压缩并替换预览；点击“保存站点内容”后会应用到前台。"); }
     catch (error) { setStatus(error instanceof Error ? error.message : "无法上传图片。"); }
@@ -403,6 +403,17 @@ export default function AdminPage() {
           <div className="admin-card"><h2>标题配图</h2>{draft.titleImage && <img className="admin-photo-preview" src={draft.titleImage} alt="当前标题配图" />}<label className="file-field">新增/替换标题图<input type="file" accept="image/*" onChange={(event) => handleUpload("titleImage", event)} /></label>{draft.titleImage && <button className="tiny-button danger" onClick={() => setDraft((old) => ({ ...old, titleImage: "" }))}>移除配图</button>}</div>
           <div className="admin-card"><h2>公告内容</h2><textarea className="field" rows={3} value={draft.announcement} onChange={(event) => setDraft((old) => ({ ...old, announcement: event.target.value }))} placeholder="单行公告" /></div>
         </div></div>
+        <div className="admin-card admin-wide">
+          <h2>前台弹窗</h2>
+          <p>关闭时前台不显示；打开后，访客进入网站时会看到这条弹窗。标题、内容和图片均可编辑。</p>
+          <div className="toggle-row"><label className="toggle-label"><input type="checkbox" checked={draft.showPopup} onChange={(event) => setDraft((old) => ({ ...old, showPopup: event.target.checked }))} /><span>显示前台弹窗</span></label><span className="status-tag">{draft.showPopup ? "已开启" : "已关闭"}</span></div>
+          <div className="admin-grid" style={{ marginTop: 12 }}>
+            <label className="field-label">标题<input className="field" value={draft.popupTitle} onChange={(event) => setDraft((old) => ({ ...old, popupTitle: event.target.value }))} placeholder="输入弹窗标题" /></label>
+            <label className="field-label" style={{ gridColumn: "1/-1" }}>内容<textarea className="field" rows={4} value={draft.popupContent} onChange={(event) => setDraft((old) => ({ ...old, popupContent: event.target.value }))} placeholder="输入弹窗内容" /></label>
+          </div>
+          {draft.popupImage && <div className="managed-popup-image"><img className="admin-photo-preview" src={draft.popupImage} alt="当前弹窗图片" /><button type="button" className="tiny-button danger" onClick={() => setDraft((old) => ({ ...old, popupImage: "" }))}>移除弹窗图片</button></div>}
+          <div className="review-controls"><label className="button button-ghost file-pick">{draft.popupImage ? "更换弹窗图片" : "添加弹窗图片"}<input type="file" accept="image/*" onChange={(event) => handleUpload("popupImage", event)} /></label><span className="account-meta">图片会自动压缩并保存在当前浏览器</span></div>
+        </div>
         <div className="admin-card admin-wide managed-media-editor">
           <h2>首页内容视频栏</h2>
           <p>该内容会显示在首页账户卡片下方。标题、正文和视频均可编辑；视频时长限制为 5 分钟以内。</p>

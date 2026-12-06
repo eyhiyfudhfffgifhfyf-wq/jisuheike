@@ -145,6 +145,21 @@ function Footer() {
   return <footer className="site-footer"><div className="footer-brand"><span className="brand-mark small"><Shield size={16} /><i /></span><span>{state.copy.brandName}<span className="brand-dot">.</span></span></div><div className="footer-right"><span>{state.copy.footerNote}</span><Link href="/about">{text.footerAbout}</Link></div></footer>;
 }
 
+function SitePopup() {
+  const { state } = useDemo();
+  const [open, setOpen] = useState(state.showPopup);
+  useEffect(() => { setOpen(state.showPopup); }, [state.showPopup]);
+  if (!state.showPopup || !open) return null;
+  return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
+    <section className="auth-modal site-popup" role="dialog" aria-modal="true" aria-labelledby="site-popup-heading">
+      <button className="modal-close" aria-label="Close" onClick={() => setOpen(false)}><X size={20} /></button>
+      {state.popupImage && <img className="site-popup-image" src={state.popupImage} alt={state.popupTitle || "Announcement"} />}
+      <h2 id="site-popup-heading">{state.popupTitle || "Announcement"}</h2>
+      {state.popupContent && <p className="site-popup-content">{state.popupContent}</p>}
+    </section>
+  </div>;
+}
+
 function Site() {
   const [authMode, setAuthMode] = useState<AuthMode>(null);
   const [withdrawalPinOpen, setWithdrawalPinOpen] = useState(false);
@@ -165,6 +180,7 @@ function Site() {
       <Route component={NotFound} />
     </Switch>
     <Footer />
+    <SitePopup />
     <AuthDialog mode={authMode} onClose={() => setAuthMode(null)} onMode={setAuthMode} />
     {withdrawalPinOpen && <WithdrawalPinDialog onClose={() => setWithdrawalPinOpen(false)} />}
   </div>;
