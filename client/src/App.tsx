@@ -120,7 +120,6 @@ function AuthDialog({ mode, onClose, onMode }: { mode: AuthMode; onClose: () => 
   return <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-heading">
       <button className="modal-close" aria-label={text.close} onClick={onClose}><X size={20} /></button>
-      <span className="eyebrow"><span className="online-dot" />{text.localAccountDemo}</span>
       <h2 id="auth-heading">{title}</h2>
       {(mode === "forgot" || mode === "password") && <p className="muted">{mode === "forgot" ? text.forgotDescription : text.passwordDescription}</p>}
       <form onSubmit={submit} className="stack-form" noValidate>
