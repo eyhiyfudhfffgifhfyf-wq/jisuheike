@@ -152,7 +152,8 @@ function Site() {
   const { state, storageError } = useDemo();
   useEffect(() => {
     document.documentElement.lang = state.language ?? "en";
-  }, [state.language]);
+    document.title = state.copy.brandName.trim() || "Jisuheike";
+  }, [state.language, state.copy.brandName]);
   return <div className="app-frame">
     <SiteHeader onAuth={setAuthMode} onWithdrawalPin={() => setWithdrawalPinOpen(true)} />
     {storageError && <div className="storage-alert" role="alert">Local save failed: {storageError}. Changes are only stored in memory. Remove some images or content and try again before refreshing.</div>}
