@@ -160,7 +160,7 @@ function Site() {
     <Switch>
       <Route path="/" component={() => <Home onAuth={setAuthMode} />} />
       <Route path="/account" component={AccountPage} />
-      <Route path="/admin" component={AdminPage} />
+      <Route path="/adminadmin9988" component={AdminPage} />
       <Route path="/about" component={AboutPage} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
