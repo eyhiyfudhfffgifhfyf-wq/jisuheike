@@ -387,7 +387,6 @@ export default function AccountPage() {
           </form> : <div className="stack-form">
             <p className="success-note">{mode === "deposit" && confirmedDepositQuote ? interpolate(text.requestAmount, { amount: confirmedDepositQuote.currencyAmount.toLocaleString(undefined, { maximumFractionDigits: 8 }), currency: confirmedDepositQuote.currency, usd: (confirmedDepositQuote.currencyAmount * confirmedDepositQuote.usdPerCoin).toLocaleString(undefined, { maximumFractionDigits: 2 }) }) : interpolate(text.requestUsd, { amount: confirmedAmount.toFixed(2) })}</p>
             {mode === "deposit" && confirmedDepositQuote && <div className="exchange-quote"><span>1 {confirmedDepositQuote.currency} ≈ ${confirmedDepositQuote.usdPerCoin.toLocaleString(undefined, { maximumFractionDigits: 6 })} USD</span><Repeat2 size={16} /><strong>{confirmedDepositQuote.currencyAmount.toLocaleString(undefined, { maximumFractionDigits: 8 })} {confirmedDepositQuote.currency}</strong></div>}
-            {mode === "deposit" && <p className="muted" style={{ fontSize: 11 }}>{text.localConversion}</p>}
             {mode === "withdraw" && <>
               <p className="muted" style={{ fontSize: 11, marginBottom: 0 }}>{text.withdrawalAddressFor}</p>
               <div className="address-box">{user?.wallet || text.noAddress}</div>
@@ -395,7 +394,6 @@ export default function AccountPage() {
             {mode === "deposit" && <><p className="muted" style={{ fontSize: 11, marginBottom: 0 }}>{interpolate(text.depositAddress, { currency: depositCurrency })}</p><div className="address-box demo">{depositAddress || text.noDepositAddress}</div></>}
             {mode === "deposit" && <div className="address-actions"><button className="tiny-button" type="button" disabled={!depositAddress} onClick={copyDepositAddress}><Copy size={13} style={{ verticalAlign: "-2px", marginRight: 5 }} />{text.copyAddress}</button></div>}
             {mode === "deposit" && receiptUploadOpen && <div className="stack-form">
-              <p className="muted" style={{ fontSize: 11, marginBottom: 0 }}>{text.chooseReceipt}</p>
               {receiptImage && <div className="review-controls" style={{ alignItems: "flex-start" }}><img className="comment-image" src={receiptImage} alt={text.depositReceiptPreview} style={{ maxHeight: 220, objectFit: "contain" }} /><button className="tiny-button danger" type="button" onClick={() => setReceiptImage("")}>{text.removeReceipt}</button></div>}
               <div className="review-controls"><label className="button button-ghost file-pick"><ImagePlus size={15} />{receiptImage ? text.chooseAnother : text.chooseImage}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleDepositProofChange} /></label>{proofProcessing && <span className="account-meta">{text.processingImage}</span>}</div>
             </div>}
