@@ -139,10 +139,18 @@ function AuthDialog({ mode, onClose, onMode }: { mode: AuthMode; onClose: () => 
   </div>;
 }
 
+const LEGACY_DEFAULT_FOOTER_NOTES = new Set([
+  "Digital security interaction prototype · no financial services",
+  "Prototipo de interacción digital · sin servicios financieros",
+  "Protótipo de interação digital · sem serviços financeiros",
+  "디지털 보안 상호작용 프로토타입 · 금융 서비스 없음",
+  "デジタルセキュリティ体験プロトタイプ · 金融サービスなし",
+]);
+
 function Footer() {
   const { state } = useDemo();
   const text = uiText[state.language ?? "en"];
-  const footerNote = state.copy.footerNote.trim() === "Digital security interaction prototype · no financial services" ? "" : state.copy.footerNote;
+  const footerNote = LEGACY_DEFAULT_FOOTER_NOTES.has(state.copy.footerNote.trim()) ? "" : state.copy.footerNote;
   return <footer className="site-footer"><div className="footer-brand"><span className="brand-mark small"><Shield size={16} /><i /></span><span>{state.copy.brandName}<span className="brand-dot">.</span></span></div><div className="footer-right">{footerNote && <span>{footerNote}</span>}<Link href="/about">{text.footerAbout}</Link></div></footer>;
 }
 
