@@ -142,7 +142,8 @@ function AuthDialog({ mode, onClose, onMode }: { mode: AuthMode; onClose: () => 
 function Footer() {
   const { state } = useDemo();
   const text = uiText[state.language ?? "en"];
-  return <footer className="site-footer"><div className="footer-brand"><span className="brand-mark small"><Shield size={16} /><i /></span><span>{state.copy.brandName}<span className="brand-dot">.</span></span></div><div className="footer-right"><span>{state.copy.footerNote}</span><Link href="/about">{text.footerAbout}</Link></div></footer>;
+  const footerNote = state.copy.footerNote.trim() === "Digital security interaction prototype · no financial services" ? "" : state.copy.footerNote;
+  return <footer className="site-footer"><div className="footer-brand"><span className="brand-mark small"><Shield size={16} /><i /></span><span>{state.copy.brandName}<span className="brand-dot">.</span></span></div><div className="footer-right">{footerNote && <span>{footerNote}</span>}<Link href="/about">{text.footerAbout}</Link></div></footer>;
 }
 
 function SitePopup() {

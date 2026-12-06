@@ -111,7 +111,7 @@ const initialState: DemoState = {
     aboutHeading: "Clarity first, boundaries always",
     aboutIntro: "An interface demo project about digital security.",
     aboutBody: "\"Jisuheike\" is an interactive prototype about digital security, with a responsive home page, account screens, comment moderation, and a local admin panel. It does not represent a security audit firm, trading platform, or regulated financial service.\n\nRegistration, sign-in, passwords, comments, balances, and admin settings are stored only in this browser for demo purposes. There is no real identity verification, server-side account isolation, or cross-device sync. Do not enter personal passwords or sensitive information.\n\nUSDT, TRC-20, deposits, withdrawals, and balance elements are interface demos only. This site does not connect wallets, verify on-chain addresses, accept deposits, or execute transfers. Demo addresses must not be used for payments or collections.\n\nAdmin-generated example comments carry an \"Official content\" label to distinguish them from user submissions; they are not real user experiences or recommendations.",
-    footerNote: "Digital security interaction prototype · no financial services",
+    footerNote: "",
   },
 };
 
